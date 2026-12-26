@@ -44,7 +44,5 @@ route.svg
 
 __pycache__
 
-# Claude instructions
-CLAUDE.md
 
 .env

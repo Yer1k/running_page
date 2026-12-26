@@ -21,13 +21,12 @@ declare module 'virtual:activities-split' {
   export const polylinesUrl: string;
 }
 
-declare module 'virtual:china-provinces-paths' {
-  export interface SimplifiedProvincePath {
+declare module 'virtual:us-states-paths' {
+  export interface SimplifiedStatePath {
     name: string;
-    adcode: number;
     path: string;
     tiny: boolean;
   }
-  const paths: SimplifiedProvincePath[];
+  const paths: SimplifiedStatePath[];
   export default paths;
 }

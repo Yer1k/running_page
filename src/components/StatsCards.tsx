@@ -490,32 +490,15 @@ export const StatsCards = memo(function StatsCards({
         </p>
         <div className="flex items-baseline gap-3">
           <p className="font-mono text-3xl font-bold">
-            {stats.currentStreak}
+            {stats.currentWeekStreak}
             <span className="ml-1 text-base font-normal text-[var(--color-muted)]">
-              {t('days')}
+              {t('weeks')}
             </span>
           </p>
         </div>
 
         {/* Week days visual */}
         <div className="mt-3 flex items-center gap-2">
-          <div className="flex shrink-0 flex-col items-center gap-0">
-            <div className="relative h-9 w-9">
-              <svg
-                className={`h-9 w-9 ${dark ? 'text-[#f97316]' : 'text-[#0c4a6e]'}`}
-                viewBox="0 0 24 24"
-                fill="currentColor"
-              >
-                <path d="M12 23c-3.866 0-7-3.134-7-7 0-2.468 1.5-5.093 3.03-6.97.44-.54 1.47-.36 1.64.3.17.66.54 1.44 1.13 2.07.26-.94.76-2.06 1.57-3.04.81-.98 1.49-2.09 1.78-3.36.12-.53.71-.78 1.15-.46C17.09 6.46 19 9.58 19 13.5c0 5.247-3.134 9.5-7 9.5z" />
-              </svg>
-              <span className="absolute right-0 bottom-[18%] left-0 flex items-center justify-center text-[9px] leading-none font-bold text-white">
-                {stats.currentWeekStreak}
-              </span>
-            </div>
-            <span className="-mt-0.5 text-[11px] font-medium text-[var(--color-muted)]">
-              {t('weeks')}
-            </span>
-          </div>
           <div className="flex flex-1 items-center gap-1.5">
             {stats.weekDays.map((wd, i) => {
               const color = dayColor(wd.acts, dark);
@@ -580,8 +563,7 @@ export const StatsCards = memo(function StatsCards({
               d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"
             />
           </svg>
-          {t('longest')}: {stats.longestStreak} {t('days')} /{' '}
-          {stats.longestWeekStreak} {t('weeks')}
+          {t('longest')}: {stats.longestWeekStreak} {t('weeks')}
         </div>
       </div>
     </div>

@@ -297,19 +297,53 @@ export function activitiesSplitPlugin(rootDir: string): Plugin {
   };
 }
 
-// ── 2. Pre-projected & Douglas-Peucker Simplified China Map Paths ────────────
+// ── 2. Pre-projected & Douglas-Peucker Simplified US States Map Paths ────────
 
-interface ChinaGeoFeature {
-  properties: { name: string; adcode: number };
+interface StateGeoFeature {
+  properties: { name: string };
   geometry: {
     type: 'Polygon' | 'MultiPolygon';
     coordinates: number[][][] | number[][][][];
   };
 }
 
-const CHINA_BOUNDS = { minLng: 73, maxLng: 136, minLat: 15, maxLat: 54 };
-const CHINA_SVG_W = 260;
-const CHINA_SVG_H = 190;
+interface Frame {
+  bounds: { minLng: number; maxLng: number; minLat: number; maxLat: number };
+  box: { x: number; y: number; width: number; height: number };
+}
+
+// Positions in the 260x190 SVG; Alaska, Hawaii and Puerto Rico are insets
+const LOWER_48: Frame = {
+  bounds: { minLng: -125, maxLng: -66.9, minLat: 24.4, maxLat: 49.4 },
+  box: { x: 0, y: 4, width: 260, height: 140 },
+};
+const INSETS: Record<string, Frame> = {
+  Alaska: {
+    bounds: { minLng: -180, maxLng: -129, minLat: 51, maxLat: 71.5 },
+    box: { x: 2, y: 136, width: 60, height: 52 },
+  },
+  Hawaii: {
+    bounds: { minLng: -160.5, maxLng: -154.5, minLat: 18.8, maxLat: 22.4 },
+    box: { x: 70, y: 160, width: 40, height: 26 },
+  },
+  'Puerto Rico': {
+    bounds: { minLng: -67.4, maxLng: -65.2, minLat: 17.8, maxLat: 18.6 },
+    box: { x: 206, y: 164, width: 28, height: 11 },
+  },
+};
+
+function projectRing(ring: number[][], { bounds, box }: Frame): number[][] {
+  return ring.map(([lng, lat]) => {
+    // The western Aleutians are across the antimeridian
+    const x = lng > 0 ? lng - 360 : lng;
+    return [
+      box.x +
+        ((x - bounds.minLng) / (bounds.maxLng - bounds.minLng)) * box.width,
+      box.y +
+        ((bounds.maxLat - lat) / (bounds.maxLat - bounds.minLat)) * box.height,
+    ];
+  });
+}
 
 function simplifyProjectedRing(
   ring: number[][],
@@ -326,15 +360,7 @@ function simplifyProjectedRing(
   let maxY = -Infinity;
 
   for (let i = 0; i < n; i++) {
-    const x =
-      ((ring[i][0] - CHINA_BOUNDS.minLng) /
-        (CHINA_BOUNDS.maxLng - CHINA_BOUNDS.minLng)) *
-      CHINA_SVG_W;
-    const y =
-      CHINA_SVG_H -
-      ((ring[i][1] - CHINA_BOUNDS.minLat) /
-        (CHINA_BOUNDS.maxLat - CHINA_BOUNDS.minLat)) *
-        CHINA_SVG_H;
+    const [x, y] = ring[i];
     px[i] = x;
     py[i] = y;
     if (x < minX) minX = x;
@@ -408,13 +434,13 @@ function ringToSvgPath(pts: [number, number][], precision = 1): string {
   return d + 'Z';
 }
 
-export function chinaMapPathsPlugin(rootDir: string): Plugin {
-  const VIRTUAL_ID = 'virtual:china-provinces-paths';
+export function usMapPathsPlugin(rootDir: string): Plugin {
+  const VIRTUAL_ID = 'virtual:us-states-paths';
   const RESOLVED_ID = '\0' + VIRTUAL_ID;
-  const geoPath = path.resolve(rootDir, 'src/assets/china-provinces.json');
+  const geoPath = path.resolve(rootDir, 'src/static/us_states.json');
 
   return {
-    name: 'china-map-paths-plugin',
+    name: 'us-map-paths-plugin',
     resolveId(id) {
       if (id === VIRTUAL_ID) return RESOLVED_ID;
       return null;
@@ -422,12 +448,11 @@ export function chinaMapPathsPlugin(rootDir: string): Plugin {
     load(id) {
       if (id !== RESOLVED_ID) return null;
       const raw = JSON.parse(fs.readFileSync(geoPath, 'utf-8')) as {
-        features: ChinaGeoFeature[];
+        features: StateGeoFeature[];
       };
       const toleranceSq = 0.45 * 0.45; // 0.45px in 260x190 SVG space
       const items: {
         name: string;
-        adcode: number;
         path: string;
         tiny: boolean;
       }[] = [];
@@ -438,17 +463,19 @@ export function chinaMapPathsPlugin(rootDir: string): Plugin {
           f.geometry.type === 'Polygon'
             ? (f.geometry.coordinates as number[][][])
             : (f.geometry.coordinates as number[][][][]).flat();
+        const frame = INSETS[f.properties.name] ?? LOWER_48;
+        const projected = rings.map((ring) => projectRing(ring, frame));
         const segs: string[] = [];
-        for (const ring of rings) {
+        for (const ring of projected) {
           const simplified = simplifyProjectedRing(ring, toleranceSq);
           if (simplified.length >= 3) {
             segs.push(ringToSvgPath(simplified));
           }
         }
-        // Keep the original outlines if simplification erased a whole region (Macau).
+        // Keep the original outlines if simplification erased a whole region (DC).
         const tiny = segs.length === 0;
         if (tiny) {
-          for (const ring of rings) {
+          for (const ring of projected) {
             const path = ringToSvgPath(simplifyProjectedRing(ring, 0), 2);
             if (path) segs.push(path);
           }
@@ -456,7 +483,6 @@ export function chinaMapPathsPlugin(rootDir: string): Plugin {
         if (segs.length > 0) {
           items.push({
             name: f.properties.name,
-            adcode: f.properties.adcode,
             path: segs.join(' '),
             tiny,
           });

@@ -42,7 +42,7 @@ export const ProfileCard = memo(function ProfileCard({
     totalSeconds: 0,
     yearsActive: idx.yearsActive,
     countryCount: idx.countryCount,
-    provinceCount: idx.provinceCount,
+    stateCount: idx.stateCount,
     latest: idx.latest,
   };
 
@@ -131,7 +131,7 @@ export const ProfileCard = memo(function ProfileCard({
                 d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
               />
             </svg>
-            {stats.provinceCount} {t('provinces')}
+            {stats.stateCount} {t('states')}
           </p>
         </div>
       </div>

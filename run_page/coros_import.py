@@ -21,6 +21,9 @@ from tzfpy import get_tz
 
 # Used for activities without GPS, such as treadmill runs
 DEFAULT_TIMEZONE = os.getenv("RUNNING_PAGE_TIMEZONE") or "America/Chicago"
+# Older ones without GPS were recorded while living in Eastern time
+OLD_TIMEZONE = "America/New_York"
+OLD_BEFORE = datetime.datetime(2026, 12, 27, tzinfo=ZoneInfo("America/Chicago"))
 
 # FIT sport names to the types already in the history
 TYPE_DICT = {
@@ -61,7 +64,7 @@ def to_activity(track):
     sport = TYPE_DICT.get(track.type, track.type.title().replace("_", ""))
 
     # Use the offset on the activity's own date, so daylight saving is right
-    zone = DEFAULT_TIMEZONE
+    zone = OLD_TIMEZONE if track.start_time < OLD_BEFORE else DEFAULT_TIMEZONE
     if track.start_latlng:
         zone = get_tz(lng=track.start_latlng.lon, lat=track.start_latlng.lat) or zone
     local = track.start_time.astimezone(ZoneInfo(zone))

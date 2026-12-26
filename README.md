@@ -29,7 +29,9 @@
 
 ## What's different in this fork
 
-Compared with [yihong0618/running_page](https://github.com/yihong0618/running_page) at `32286c2` (2026-02-13), the last upstream commit merged here. Newer upstream changes are not covered.
+Compared with [yihong0618/running_page](https://github.com/yihong0618/running_page) at `32286c2` (2026-02-13), the last upstream commit merged in full. Newer upstream changes are not covered.
+
+The backend (`run_page/`, Python dependencies and tests, `ci.yml`, new sync workflow steps) has since been synced to `5108667` (2026-12-22). The frontend has not.
 
 **Rule for updating from upstream: keep everything under "Custom features" and "Personal configuration".** Merge shared files change by change. Do not replace a file with the upstream version, or keep the whole fork version and drop the upstream changes.
 

@@ -25,7 +25,7 @@ import { RouteMap } from '@/components/RouteMap';
 import { CalendarWidget } from '@/components/CalendarWidget';
 import { ProfileCard } from '@/components/ProfileCard';
 import { PersonalBest } from '@/components/PersonalBest';
-import { ChinaMap } from '@/components/ChinaMap';
+import { StateMap } from '@/components/StateMap';
 
 const TracksPage = lazy(() =>
   import('@/components/TracksPage').then((module) => ({
@@ -58,7 +58,7 @@ function Dashboard() {
   const [selectedActivity, setSelectedActivity] = useState<Activity | null>(
     null
   );
-  const [selectedProvince, setSelectedProvince] = useState<string | null>(null);
+  const [selectedState, setSelectedState] = useState<string | null>(null);
   const [page, setPage] = useState<Page>(pageFromPath);
 
   useEffect(() => {
@@ -77,15 +77,15 @@ function Dashboard() {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
 
-  const selectProvince = useCallback((province: string | null) => {
-    setSelectedProvince(province);
+  const selectState = useCallback((state: string | null) => {
+    setSelectedState(state);
     setSelectedActivity(null);
   }, []);
 
   const handleSetYear = useCallback((value: number | null) => {
     setYear(value);
     setSelectedActivity(null);
-    setSelectedProvince(null);
+    setSelectedState(null);
   }, []);
 
   const handleClearSelection = useCallback(() => {
@@ -97,19 +97,18 @@ function Dashboard() {
   const filtered = useFilteredActivities(activities, filter, year);
   const heatmapYear = year ?? years[0] ?? currentYear;
 
-  const provinceFiltered = useMemo(() => {
-    if (!selectedProvince) return filtered;
+  const stateFiltered = useMemo(() => {
+    if (!selectedState) return filtered;
     return (
-      getActivityIndex(filtered).byProvince.get(selectedProvince) ??
-      EMPTY_ACTIVITIES
+      getActivityIndex(filtered).byState.get(selectedState) ?? EMPTY_ACTIVITIES
     );
-  }, [filtered, selectedProvince]);
+  }, [filtered, selectedState]);
 
   const selectActivity = useCallback(
     (activity: Activity | null) => {
       setSelectedActivity(activity);
       if (activity) {
-        setSelectedProvince(null);
+        setSelectedState(null);
         if (window.matchMedia('(max-width: 1023px)').matches) {
           requestAnimationFrame(() =>
             routeSectionRef.current?.scrollIntoView({
@@ -212,15 +211,15 @@ function Dashboard() {
               {/* Right column */}
               <div className="flex min-w-0 flex-col gap-6 overflow-hidden">
                 <ProfileCard activities={activities} filter={filter} />
-                <ChinaMap
+                <StateMap
                   activities={filtered}
                   filter={filter}
-                  selectedProvince={selectedProvince}
-                  onSelectProvince={selectProvince}
+                  selectedState={selectedState}
+                  onSelectState={selectState}
                 />
                 <div ref={routeSectionRef} className="scroll-mt-28">
                   <RouteMap
-                    activities={provinceFiltered}
+                    activities={stateFiltered}
                     allActivities={activities}
                     selectedActivity={selectedActivity}
                     dark={dark}

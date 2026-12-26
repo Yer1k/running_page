@@ -1,154 +1,5 @@
+import { locationForRun } from '@/themes/classic/utils/utils';
 import type { Activity, SportFilter } from './types';
-
-// ── Province & Country Extraction (memoized on unique location strings) ──
-
-const PROVINCE_PATTERNS: readonly string[] = [
-  '北京市',
-  '天津市',
-  '上海市',
-  '重庆市',
-  '河北省',
-  '山西省',
-  '辽宁省',
-  '吉林省',
-  '黑龙江省',
-  '江苏省',
-  '浙江省',
-  '安徽省',
-  '福建省',
-  '江西省',
-  '山东省',
-  '河南省',
-  '湖北省',
-  '湖南省',
-  '广东省',
-  '海南省',
-  '四川省',
-  '贵州省',
-  '云南省',
-  '陕西省',
-  '甘肃省',
-  '青海省',
-  '内蒙古自治区',
-  '广西壮族自治区',
-  '西藏自治区',
-  '宁夏回族自治区',
-  '新疆维吾尔自治区',
-  '香港特别行政区',
-  '澳门特别行政区',
-  '台湾省',
-];
-
-const FUZZY_PROVINCE_MAP: Record<string, string> = {
-  上海: '上海市',
-  北京: '北京市',
-  天津: '天津市',
-  重庆: '重庆市',
-  江苏: '江苏省',
-  浙江: '浙江省',
-  广东: '广东省',
-  河南: '河南省',
-  四川: '四川省',
-  湖北: '湖北省',
-  湖南: '湖南省',
-  福建: '福建省',
-  安徽: '安徽省',
-  山东: '山东省',
-  河北: '河北省',
-  山西: '山西省',
-  云南: '云南省',
-  贵州: '贵州省',
-  陕西: '陕西省',
-  甘肃: '甘肃省',
-  辽宁: '辽宁省',
-  吉林: '吉林省',
-  黑龙江: '黑龙江省',
-  海南: '海南省',
-  内蒙古: '内蒙古自治区',
-  广西: '广西壮族自治区',
-  西藏: '西藏自治区',
-  新疆: '新疆维吾尔自治区',
-  宁夏: '宁夏回族自治区',
-  香港: '香港特别行政区',
-  澳门: '澳门特别行政区',
-  台湾: '台湾省',
-};
-
-const FULL_PROVINCE_RE = new RegExp(PROVINCE_PATTERNS.join('|'));
-const FUZZY_PROVINCE_RE = new RegExp(Object.keys(FUZZY_PROVINCE_MAP).join('|'));
-const DICT_COUNTRY_RE = /'country'\s*:\s*'([^']+)'/;
-const DICT_PROVINCE_RE = /'province'\s*:\s*'([^']+)'/;
-
-const provinceCache = new Map<string, string | null>();
-const countryCache = new Map<string, string | null>();
-
-export function extractProvince(loc: string | null): string | null {
-  if (!loc || loc === 'None') return null;
-  const cached = provinceCache.get(loc);
-  if (cached !== undefined) return cached;
-
-  let result: string | null = null;
-  if (loc.startsWith('{')) {
-    const cm = DICT_COUNTRY_RE.exec(loc);
-    if (cm && cm[1] === '中国') {
-      const pm = DICT_PROVINCE_RE.exec(loc);
-      if (pm && pm[1]) result = pm[1];
-    }
-    if (!result) {
-      try {
-        const d = JSON.parse(
-          loc.replace(/'/g, '"').replace(/None/g, 'null')
-        ) as Record<string, string>;
-        if (d.country === '中国' && d.province) result = d.province;
-      } catch {
-        /* ignore malformed dict string */
-      }
-    }
-  } else {
-    const fullMatch = FULL_PROVINCE_RE.exec(loc);
-    if (fullMatch) {
-      result = fullMatch[0];
-    } else {
-      const fuzzyMatch = FUZZY_PROVINCE_RE.exec(loc);
-      if (fuzzyMatch) result = FUZZY_PROVINCE_MAP[fuzzyMatch[0]] ?? null;
-    }
-  }
-
-  provinceCache.set(loc, result);
-  return result;
-}
-
-export function extractCountry(loc: string | null): string | null {
-  if (!loc || loc === 'None') return null;
-  const cached = countryCache.get(loc);
-  if (cached !== undefined) return cached;
-
-  let result: string | null = null;
-  if (loc.startsWith('{')) {
-    const cm = DICT_COUNTRY_RE.exec(loc);
-    if (cm && cm[1]) {
-      result = cm[1];
-    } else {
-      try {
-        const d = JSON.parse(
-          loc.replace(/'/g, '"').replace(/None/g, 'null')
-        ) as Record<string, string>;
-        if (d.country) result = d.country;
-      } catch {
-        /* ignore malformed dict string */
-      }
-    }
-  } else if (loc.includes('泰国')) {
-    result = '泰国';
-  } else if (loc.includes('日本')) {
-    result = '日本';
-  } else {
-    result = '中国';
-  }
-
-  countryCache.set(loc, result);
-  return result;
-}
 
 // ── Moving Time Parser ──
 
@@ -335,7 +186,7 @@ export interface ProfileStats {
   totalSeconds: number;
   yearsActive: number;
   countryCount: number;
-  provinceCount: number;
+  stateCount: number;
   latest: Activity | null;
 }
 
@@ -357,10 +208,10 @@ export interface ActivityIndex {
   byType: Map<string, Activity[]>;
   byTypeAndYear: Map<string, Activity[]>;
   byMonth: Map<string, Map<number, Activity[]>>;
-  provinceCounts: Map<string, number>;
-  byProvince: Map<string, Activity[]>;
+  stateCounts: Map<string, number>;
+  byState: Map<string, Activity[]>;
   countryCount: number;
-  provinceCount: number;
+  stateCount: number;
   yearsActive: number;
   latest: Activity | null;
   personalBests: PersonalBestEntry[];
@@ -370,6 +221,13 @@ export interface ActivityIndex {
   longestDayStreak: number;
   weekKeySet: Set<string>;
   longestWeekStreak: number;
+}
+
+// DC and Puerto Rico are on the map but are not among the 50 states
+export function countStates(stateCounts: Map<string, number>): number {
+  return [...stateCounts.keys()].filter(
+    (name) => name !== 'District of Columbia' && name !== 'Puerto Rico'
+  ).length;
 }
 
 const indexCache = new WeakMap<Activity[], ActivityIndex>();
@@ -407,8 +265,8 @@ export function getActivityIndex(activities: Activity[]): ActivityIndex {
   const byType = new Map<string, Activity[]>();
   const byTypeAndYear = new Map<string, Activity[]>();
   const byMonth = new Map<string, Map<number, Activity[]>>();
-  const provinceCounts = new Map<string, number>();
-  const byProvince = new Map<string, Activity[]>();
+  const stateCounts = new Map<string, number>();
+  const byState = new Map<string, Activity[]>();
   const countries = new Set<string>();
   const availableTypes = new Set<string>();
   const uniqueDayNums = new Set<number>();
@@ -501,21 +359,18 @@ export function getActivityIndex(activities: Activity[]): ActivityIndex {
     }
     dList.push(a);
 
-    // Province & Country
-    const loc = a.location_country;
-    if (loc && loc !== 'None') {
-      const c = extractCountry(loc);
-      if (c) countries.add(c);
-      const p = extractProvince(loc);
-      if (p) {
-        provinceCounts.set(p, (provinceCounts.get(p) ?? 0) + 1);
-        let pList = byProvince.get(p);
-        if (!pList) {
-          pList = [];
-          byProvince.set(p, pList);
-        }
-        pList.push(a);
+    // State & Country
+    const { country, province } = locationForRun(a);
+    if (country) countries.add(country);
+    // Only US states are on the footprint map
+    if (country === 'United States' && province) {
+      stateCounts.set(province, (stateCounts.get(province) ?? 0) + 1);
+      let sList = byState.get(province);
+      if (!sList) {
+        sList = [];
+        byState.set(province, sList);
       }
+      sList.push(a);
     }
 
     // Totals
@@ -635,7 +490,7 @@ export function getActivityIndex(activities: Activity[]): ActivityIndex {
     totalSeconds: allTotalSecs,
     yearsActive,
     countryCount: countries.size,
-    provinceCount: provinceCounts.size,
+    stateCount: countStates(stateCounts),
     latest,
   });
   for (const tp of availableTypes) {
@@ -645,7 +500,7 @@ export function getActivityIndex(activities: Activity[]): ActivityIndex {
       totalSeconds: secsByType.get(tp) ?? 0,
       yearsActive,
       countryCount: countries.size,
-      provinceCount: provinceCounts.size,
+      stateCount: countStates(stateCounts),
       latest,
     });
   }
@@ -668,10 +523,10 @@ export function getActivityIndex(activities: Activity[]): ActivityIndex {
     byType,
     byTypeAndYear,
     byMonth,
-    provinceCounts,
-    byProvince,
+    stateCounts,
+    byState,
     countryCount: countries.size,
-    provinceCount: provinceCounts.size,
+    stateCount: countStates(stateCounts),
     yearsActive,
     latest,
     personalBests,

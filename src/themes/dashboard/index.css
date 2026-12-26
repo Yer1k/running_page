@@ -59,17 +59,17 @@ body {
      leaving a 1px gap inside the 2px inset selection ring. */
   outline-offset: -5px;
 }
-.dashboard svg .province-path:focus {
+.dashboard svg .state-path:focus {
   /* Outlines on SVG shapes render as a clipped bounding box; highlight the shape. */
   outline: none;
 }
-.dashboard svg .province-path:focus-visible {
+.dashboard svg .state-path:focus-visible {
   stroke: var(--color-text);
   stroke-width: 1;
 }
 .dashboard
   svg
-  .province-path[data-visited='true']:not([data-selected='true']):hover {
+  .state-path[data-visited='true']:not([data-selected='true']):hover {
   fill: color-mix(in srgb, var(--color-accent) 80%, transparent);
 }
 @keyframes heatmapFadeSlideIn {

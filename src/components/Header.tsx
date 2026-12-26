@@ -136,7 +136,7 @@ export function Header({ dark, toggleTheme, page, onNavigate }: HeaderProps) {
             {locale === 'zh' ? 'EN' : '中'}
           </button>
           <a
-            href="https://github.com/yihong0618/running_page"
+            href="https://github.com/Yer1k/running_page"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="GitHub"

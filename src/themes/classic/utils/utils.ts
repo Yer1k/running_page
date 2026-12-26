@@ -180,6 +180,8 @@ const isUSLocation = (location: string): boolean =>
 // Sync scripts may join language variants with ";", keep the first one
 const firstVariant = (name: string): string => name.split(';')[0].trim();
 
+type LocatedActivity = Pick<Activity, 'location_country' | 'summary_polyline'>;
+
 interface LocationResult {
   country: string;
   province: string;
@@ -200,7 +202,7 @@ const locationStringCache = new Map<string, LocationResult>();
 const parkCache = new Map<string, string>();
 
 // The park an activity starts in, if any
-const parkForRun = (run: Activity, location: string): string => {
+const parkForRun = (run: LocatedActivity, location: string): string => {
   const route = run.summary_polyline;
   if (!route) return '';
   let park = parkCache.get(route);
@@ -223,14 +225,14 @@ const parkForRun = (run: Activity, location: string): string => {
 };
 
 // A park takes the place of the town or county
-const locationForRun = (run: Activity): LocationResult => {
+const locationForRun = (run: LocatedActivity): LocationResult => {
   const result = parseLocation(run);
   if (result.country !== 'United States') return result;
   const park = parkForRun(run, run.location_country ?? '');
   return park ? { ...result, city: park } : result;
 };
 
-const parseLocation = (run: Activity): LocationResult => {
+const parseLocation = (run: LocatedActivity): LocationResult => {
   const location = run.location_country;
   if (!location) return EMPTY_LOCATION;
 

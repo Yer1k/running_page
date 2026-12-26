@@ -17,9 +17,14 @@ import {
   decodePolylineWithBBox,
 } from '../core/polyline';
 import { useActivityPolylines } from '../hooks/useActivities';
+import { locationForRun } from '@/themes/classic/utils/utils';
 import { RouteLoadError } from './RouteLoadError';
 import { useLocale } from '../hooks/useLocale';
-import { fallbackBrandMapStyle, useBrandMapStyle } from '../core/mapStyle';
+import {
+  fallbackBrandMapStyle,
+  useBrandMapStyle,
+  withChineseLabels,
+} from '../core/mapStyle';
 import './RouteMap.css';
 
 setWorkerUrl(maplibreWorkerUrl);
@@ -107,13 +112,12 @@ export function RouteMapCanvas({
     retry,
   } = useBrandMapStyle(dark !== false);
   const status = styleError ? 'error' : brandStyle ? mapStatus : 'loading';
-  const style = useMemo(
-    () =>
-      (brandStyle ?? fallbackBrandMapStyle(dark !== false)) as Parameters<
-        MapLibreMap['setStyle']
-      >[0],
-    [brandStyle, dark]
-  );
+  const style = useMemo(() => {
+    const base = brandStyle ?? fallbackBrandMapStyle(dark !== false);
+    return (zh ? withChineseLabels(base) : base) as Parameters<
+      MapLibreMap['setStyle']
+    >[0];
+  }, [brandStyle, dark, zh]);
 
   const displayActivity = useMemo(
     () =>
@@ -145,19 +149,26 @@ export function RouteMapCanvas({
     let minLat = Infinity;
     let maxLng = -Infinity;
     let maxLat = -Infinity;
+    const usBounds = new LngLatBounds();
 
     for (let i = 0; i < items.length; i++) {
       const entry = getRouteEntry(items[i], useOverview);
       if (!entry) continue;
       features.push(entry.feature);
+      if (locationForRun(items[i]).country === 'United States') {
+        usBounds.extend([entry.minLng, entry.minLat]);
+        usBounds.extend([entry.maxLng, entry.maxLat]);
+      }
       if (entry.minLng < minLng) minLng = entry.minLng;
       if (entry.minLat < minLat) minLat = entry.minLat;
       if (entry.maxLng > maxLng) maxLng = entry.maxLng;
       if (entry.maxLat > maxLat) maxLat = entry.maxLat;
     }
 
-    const bounds =
-      features.length > 0 && Number.isFinite(minLng)
+    // Open on the US routes if there are any, the others are still drawn
+    const bounds = !usBounds.isEmpty()
+      ? usBounds
+      : features.length > 0 && Number.isFinite(minLng)
         ? new LngLatBounds([minLng, minLat], [maxLng, maxLat])
         : new LngLatBounds();
 

@@ -7,7 +7,7 @@ import tailwindcss from '@tailwindcss/vite';
 import yaml from '@modyfi/vite-plugin-yaml';
 import {
   activitiesSplitPlugin,
-  chinaMapPathsPlugin,
+  usMapPathsPlugin,
   inlineSvgPlugin,
 } from './plugins/viteBuildPlugins.ts';
 
@@ -41,7 +41,7 @@ export default defineConfig({
       },
     },
     activitiesSplitPlugin(ROOT_DIR),
-    chinaMapPathsPlugin(ROOT_DIR),
+    usMapPathsPlugin(ROOT_DIR),
     inlineSvgPlugin(),
     react(),
     tailwindcss(),

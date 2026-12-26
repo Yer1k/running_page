@@ -168,13 +168,6 @@ function buildBrandStyle(raw: BrandStyleSpec, dark: boolean): BrandStyleSpec {
     } else if (layer.type === 'symbol') {
       if (id === 'housenumber') {
         layout.visibility = 'none';
-      } else if (!layout['icon-image'] || layout['text-field']) {
-        layout['text-field'] = [
-          'coalesce',
-          ['get', 'name:zh'],
-          ['get', 'name:zh-Hans'],
-          ['get', 'name'],
-        ];
       }
 
       let color = p.labelSecondary;
@@ -200,6 +193,31 @@ function buildBrandStyle(raw: BrandStyleSpec, dark: boolean): BrandStyleSpec {
   }
 
   return { ...spec, layers };
+}
+
+// The base style labels places in English; swap in Chinese names for that locale
+export function withChineseLabels(style: BrandStyleSpec): BrandStyleSpec {
+  return {
+    ...style,
+    layers: style.layers.map((layer) =>
+      layer.type === 'symbol' &&
+      layer.id !== 'housenumber' &&
+      layer.layout?.['text-field']
+        ? {
+            ...layer,
+            layout: {
+              ...layer.layout,
+              'text-field': [
+                'coalesce',
+                ['get', 'name:zh'],
+                ['get', 'name:zh-Hans'],
+                ['get', 'name'],
+              ],
+            },
+          }
+        : layer
+    ),
+  };
 }
 
 export function fallbackBrandMapStyle(dark: boolean): BrandStyleSpec {

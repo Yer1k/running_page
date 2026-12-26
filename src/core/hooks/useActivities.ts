@@ -7,7 +7,7 @@ import {
   setActivityMetaHints,
 } from '../activityIndex';
 
-export { extractProvince, parseMovingTime } from '../activityIndex';
+export { parseMovingTime } from '../activityIndex';
 
 interface BinaryMetaHeader {
   l: string[]; // locations

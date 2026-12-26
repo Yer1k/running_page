@@ -29,9 +29,9 @@
 
 ## What's different in this fork
 
-Compared with [yihong0618/running_page](https://github.com/yihong0618/running_page) at `32286c2` (2026-02-13), the last upstream commit merged in full. Newer upstream changes are not covered.
+Synced with [yihong0618/running_page](https://github.com/yihong0618/running_page) at `5108667` (2026-12-22). Newer upstream changes are not covered.
 
-The backend (`run_page/`, Python dependencies and tests, `ci.yml`, new sync workflow steps) has since been synced to `5108667` (2026-12-22). The frontend has not.
+This site uses the **classic** theme (`theme_preset: classic` in `config.yml`). The upstream dashboard theme is still selectable, but your features are not in it.
 
 **Rule for updating from upstream: keep everything under "Custom features" and "Personal configuration".** Merge shared files change by change. Do not replace a file with the upstream version, or keep the whole fork version and drop the upstream changes.
 
@@ -39,37 +39,26 @@ The backend (`run_page/`, Python dependencies and tests, `ci.yml`, new sync work
 
 | Feature | Where |
 | --- | --- |
-| US locations: Chinese-to-English state and city names, state inferred from city, parks and trails mapped to a nearby city | `src/static/us_locations.ts`, `extractUSCity` in `src/utils/utils.ts` |
-| US state boundaries and highlighting on the zoomed-out map | `src/static/us_states.json`, `geoJsonForMap` in `src/utils/utils.ts` |
-| Location view for non-Chinese sites (`ENABLE_LOCATION_FEATURES`, separate from `IS_CHINESE`) | `src/utils/const.ts`, `src/components/RunMap`, `src/pages/index.tsx` |
-| Theme-aware province/state fill color | `getRuntimeProvinceFillColor` in `src/utils/const.ts`, `src/components/RunMap` |
-| Cities grouped by country, with a distance total per country | `src/components/LocationStat/CitiesStat.tsx`, `countryCities` in `src/hooks/useActivities.ts` |
-| English display names for Chinese cities and countries | `src/utils/cityTranslation.ts` |
-| English location summary and messages | `src/components/LocationStat`, `src/utils/const.ts` |
-| Time-of-day periods (Dawn, Morning, Midday, Afternoon, Evening, Night) with a "Peak" label | `timeOfDayForRun` in `src/utils/utils.ts`, `PeriodStat.tsx` |
-| Location parsing fixes: semicolon variants, country name spacing, international cities, municipalities kept as one city | `src/utils/utils.ts`, `src/hooks/useActivities.ts` |
+| US locations: Chinese-to-English state and city names, state inferred from city, parks and trails mapped to a nearby city | `src/static/us_locations.ts`, `extractUSCity` in `src/themes/classic/utils/utils.ts` |
+| US state boundaries and highlighting on the zoomed-out map | `src/static/us_states.json`, `geoJsonForMap` in `src/themes/classic/utils/geoUtils.ts` |
+| Location view for non-Chinese sites (`ENABLE_LOCATION_FEATURES`, separate from `IS_CHINESE`), also shown during the city tour | `src/themes/classic/utils/const.ts`, `src/themes/classic/components/RunMap`, `src/themes/classic/pages/index.tsx` |
+| Theme-aware province/state fill color | `src/themes/classic/components/RunMap` |
+| Cities grouped by country, with a distance total per country; clicking a city filters by the parsed city | `src/themes/classic/components/LocationStat/CitiesStat.tsx`, `countryCities` in `src/themes/classic/hooks/useActivities.ts` |
+| English display names for Chinese cities and countries, including city tour labels | `src/themes/classic/utils/cityTranslation.ts`, `src/themes/classic/utils/geoUtils.ts` |
+| English location summary, messages and Summary page hints | `src/themes/classic/components/LocationStat`, `src/themes/classic/components/ActivityList`, `src/themes/classic/utils/const.ts` |
+| Time-of-day periods (Dawn, Morning, Midday, Afternoon, Evening, Night) with a "Peak" label and click-to-filter | `timeOfDayForRun` in `src/themes/classic/utils/utils.ts`, `PeriodStat.tsx` |
+| Location parsing fixes: semicolon variants, country name spacing, international cities, municipalities kept as one city | `src/themes/classic/utils/utils.ts`, `src/themes/classic/hooks/useActivities.ts`, `src/themes/classic/static/city.ts` |
 | Coros sync for a US account that keeps older history: `data.db` is rebuilt from `activities.json`, duplicates are skipped by time, types match the old ones, and activities without GPS use `America/New_York` before 2026-12-27 and `America/Chicago` after | `run_page/coros_sync.py`, `run_page/coros_import.py`, `run_page/db_from_json.py`, `filter_on_export` in `run_page/generator/__init__.py` |
-| Custom intro text on the yearly stats panel | `src/components/YearsStat`, `ENGLISH_INFO_MESSAGE` in `src/utils/const.ts` |
+| Custom intro text on the yearly stats panel | `src/themes/classic/components/YearsStat`, `ENGLISH_INFO_MESSAGE` in `src/themes/classic/utils/const.ts` |
 
 ### Personal configuration (do not overwrite)
 
 - **Site** (`src/static/site-metadata.ts`, `public/images/favicon.png`): title, URL `running.yer1k.com`, avatar, Strava and About links.
-- **Frontend settings** (`src/utils/const.ts`): MapTiler `dataviz-light` / `dataviz-dark` and tokens, Google Analytics, `IS_CHINESE = false`, lights on, elevation gain, rich titles, grid animation.
+- **Frontend settings** (`config.yml`): English, classic theme, avatar. (`src/themes/classic/utils/const.ts`): MapTiler `dataviz-light` / `dataviz-dark` and token, `IS_CHINESE = false`, lights on, elevation gain, rich titles, grid animation. (`src/themes/classic/utils/analytics.ts`): Google Analytics.
 - **Data sync** (`.github/workflows/run_data_sync.yml`): Coros (`teamapi.coros.com`), daily at 14:00 UTC, name and birth month, GitHub cache and save-to-parqent on, 21.1 km highlight thresholds, frontend paths trigger a run.
 - **Custom domain** (`.github/workflows/gh-pages.yml`, `public/404.html`): the site is served from `/`, not `/<repo name>`.
 - **Data and generated files:** `src/static/activities.json` and `assets/*.svg`. Never take these from upstream.
 - **This README.** `README-CN.md` is intentionally absent.
-
-### Upstream features missing here (not intentional customizations unless noted)
-
-These exist upstream at `32286c2`, but the merge in `2da967c` kept the older fork files, so they are absent. They are safe to bring back, as long as the features above survive.
-
-- Miles/feet units (`VITE_USE_IMPERIAL`)
-- MapCN free map provider, its config checks, and the map load error notice
-- Year summary view in the Life tab (the Python drawer is here; the UI and workflow step are not)
-- Per-year GitHub heatmap shown when hovering a year
-- Strava activity type colors (`Ride`, `Hike`, `Walk`, `Swim`)
-- English "No route data" / "Invalid route data" messages (Chinese is hardcoded here)
 
 ### Acknowledgement
 

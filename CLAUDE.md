@@ -84,38 +84,20 @@ pnpm data:clean    # Remove database, activities, and generated files
 
 ### Frontend Architecture
 
-**Pages** (`src/pages/`):
-- `index.tsx`: Main page with map, activity list, and statistics
-- `total.tsx`: Summary statistics page
-- Uses React Router for navigation
+Upstream 3.0 layout. `src/App.tsx` loads a theme; `config.yml` picks the default, which is `classic` here.
 
-**Components** (`src/components/`):
-- `RunMap/`: Mapbox GL map component showing activity polylines
-- `ActivityList/`: Scrollable list of activities with filtering
-- `RunTable/`: Tabular view of activities
-- `LocationStat/`: Geographic statistics (countries, provinces, cities)
-- `YearsStat/` & `YearStat/`: Yearly aggregations and comparisons
-- `SVGStat/`: Renders generated SVG visualizations
-
-**Utilities** (`src/utils/`):
-- `utils.ts`: Core activity processing functions
-  - `pathForRun()`: Decodes polyline, transforms coordinates (GCJ02→WGS84 if needed)
-  - `geoJsonForRuns()`: Converts activities to GeoJSON for map rendering
-  - `titleForRun()`: Generates smart titles based on location, time, distance
-  - `locationForRun()`: Extracts Chinese city/province from location strings
-  - `colorForRun()`: Assigns colors by activity type (run, cycling, hiking, etc.)
-
-**Hooks** (`src/hooks/`):
-- `useActivities.ts`: Fetches and manages activities.json data
-- `useTheme.ts`: Dark/light theme management synced with map styles
+- `src/themes/classic/`: the theme this site uses
+  - `pages/index.tsx`: main page with map, activity list and statistics
+  - `components/`: `RunMap/` (MapLibre map and city tour), `ActivityList/` (summary page), `RunTable/`, `LocationStat/`, `YearsStat/`, `YearStat/`
+  - `utils/utils.ts`: location parsing, titles, time of day, filters
+  - `utils/geoUtils.ts`: polylines, GeoJSON, map styles, city clustering
+  - `utils/const.ts`: map vendor, language and display settings
+- `src/themes/dashboard/` and `src/components/`: upstream's dashboard theme
+- `src/core/`: shared hooks, theme, i18n and data loading
 
 ### Map Integration
 
-The app uses Mapbox GL (or MapTiler) with custom styling:
-- Map tiles configured in `src/utils/const.ts` (`MAP_TILE_STYLES`)
-- Supports multiple vendors: Mapbox, MapTiler, Stadia Maps
-- Coordinate transformation for Chinese maps (GCJ02 ↔ WGS84) via `gcoord`
-- Polylines decoded from Strava/Garmin format using `@mapbox/polyline`
+The classic theme renders with MapLibre GL, using the vendor set in `src/themes/classic/utils/const.ts` (`MAP_TILE_STYLES`).
 
 ### GitHub Actions Workflows
 
@@ -152,8 +134,8 @@ Activities in `src/static/activities.json` must include:
 ### Coordinate Systems
 - **Chinese services** (Keep, Codoon): Use GCJ02 coordinate system
 - **International services** (Strava, Garmin): Use WGS84
-- Set `NEED_FIX_MAP` in `src/utils/const.ts` to enable coordinate transformation
-- Transformation handled in `pathForRun()` via `gcoord` library
+- Set `NEED_FIX_MAP` in `src/themes/classic/utils/const.ts` to enable coordinate transformation
+- Transformation handled in `pathForRun()` (`utils/geoUtils.ts`) via `gcoord` library
 
 ### Styling and Theming
 - Uses Tailwind CSS v4 with `@tailwindcss/vite` plugin

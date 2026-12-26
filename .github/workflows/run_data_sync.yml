@@ -29,6 +29,9 @@ on:
       - run_page/intervals_icu_sync.py
       - requirements.txt
       - src/**
+      - config.yml
+      - plugins/**
+      - assets/index.tsx
       - vite.config.ts
       - package.json
       - pnpm-lock.yaml
@@ -134,6 +137,10 @@ jobs:
         if: env.SAVE_DATA_IN_GITHUB_CACHE == 'true' && inputs.hae_drive_preview
         uses: actions/cache/restore@v4
         with: *sync-data-cache
+
+      # The assets cache also holds this tracked source file, keep the committed one
+      - name: Restore tracked asset index
+        run: git checkout -- assets/index.tsx
 
       - name: Run sync Nike script
         if: env.RUN_TYPE == 'nike'
@@ -333,6 +340,11 @@ jobs:
           python run_page/gen_svg.py --from-db --type monthoflife --birth "${{env.BIRTHDAY_MONTH}}" --special-color "#f9d367"  --special-color2 "#f0a1a8" --output assets/mol.svg --use-localtime --athlete "${{env.ATHLETE}}" --title "Month of Life" --sport-type all
           python run_page/gen_svg.py --from-db --type monthoflife --birth "${{env.BIRTHDAY_MONTH}}" --special-color "#f9d367"  --special-color2 "#f0a1a8" --output assets/mol_swimming.svg --use-localtime --athlete "${{env.ATHLETE}}" --title "Swimmer Month of Life" --sport-type swimming
           python run_page/gen_svg.py --from-db --type monthoflife --birth "${{env.BIRTHDAY_MONTH}}" --special-color "#f9d367"  --special-color2 "#f0a1a8" --output assets/mol_skiing.svg --use-localtime --athlete "${{env.ATHLETE}}" --title "Skier Month of Life" --sport-type skiing
+
+      - name: Make year summary
+        if: env.GENERATE_MONTH_OF_LIFE == 'true' && !inputs.hae_drive_preview
+        run: |
+          python run_page/gen_svg.py --from-db --type year_summary --output assets/year_summary.svg --athlete "${{ env.ATHLETE }}"
 
       - name: Save data to parqent
         if: env.SAVE_TO_PARQENT == 'true' && !inputs.hae_drive_preview

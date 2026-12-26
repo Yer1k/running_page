@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import type { Activity } from '@/types';
 import {
   useFilteredActivities,
@@ -26,6 +27,7 @@ import { CalendarWidget } from '@/components/CalendarWidget';
 import { ProfileCard } from '@/components/ProfileCard';
 import { PersonalBest } from '@/components/PersonalBest';
 import { StateMap } from '@/components/StateMap';
+import { sendGooglePageView } from '@/themes/classic/utils/analytics';
 
 const TracksPage = lazy(() =>
   import('@/components/TracksPage').then((module) => ({
@@ -76,6 +78,14 @@ function Dashboard() {
     setPage(next);
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
+
+  // Path relative to the base URL, as the classic theme reports it.
+  useEffect(() => {
+    const { pathname, search } = window.location;
+    sendGooglePageView(
+      `/${pathname.slice(import.meta.env.BASE_URL.length)}${search}`
+    );
+  }, [page]);
 
   const selectState = useCallback((state: string | null) => {
     setSelectedState(state);
@@ -245,6 +255,7 @@ function Dashboard() {
       <footer className="border-t border-[var(--color-border)] py-6 text-center text-sm text-[var(--color-muted)]">
         &copy; {currentYear} Running Page 3.0
       </footer>
+      {import.meta.env.VERCEL && <Analytics />}
     </div>
   );
 }

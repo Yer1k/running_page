@@ -67,4 +67,5 @@ export const US_PARKS: USPark[] = [
     boxes: [[35.832, -78.81, 35.895, -78.745]],
   },
   { name: 'Lake Norman State Park', boxes: [[35.64, -80.96, 35.69, -80.91]] },
+  { name: 'Lake Tahoe', boxes: [[38.9, -120.18, 39.27, -119.89]] },
 ];

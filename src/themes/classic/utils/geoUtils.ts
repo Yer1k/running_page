@@ -417,12 +417,13 @@ interface CityResolutionContext {
 let cityContextCache: CityResolutionContext | null = null;
 
 const resolveExplicitCityKey = (
-  loc: string,
+  run: Activity,
   districtToCity: Map<string, string>,
   cache: Map<string, string>
 ): string => {
   // Outside China, use the city the location panel shows
-  const parsed = locationForRun({ location_country: loc } as Activity);
+  const parsed = locationForRun(run);
+  const loc = run.location_country || '';
   if (parsed.city && !/中国|中華/.test(parsed.country)) return parsed.city;
 
   if (!loc) return '';
@@ -512,11 +513,7 @@ const getCityResolutionContext = (
     const r = allActivities[i];
     if (r.subtype === 'indoor' || r.subtype === 'treadmill') continue;
     const center = getRunGeo(r).center;
-    const key = resolveExplicitCityKey(
-      r.location_country || '',
-      districtToCity,
-      explicitKeyCache
-    );
+    const key = resolveExplicitCityKey(r, districtToCity, explicitKeyCache);
     if (!center || !key) continue;
     const reference = cityCenters.get(key);
     if (reference && distanceKm(center, reference) > 60) continue;
@@ -567,7 +564,7 @@ const resolveCityKeyForRun = (
 ): string => {
   const loc = run.location_country || '';
   const explicit = resolveExplicitCityKey(
-    loc,
+    run,
     ctx.districtToCity,
     ctx.explicitKeyCache
   );
@@ -678,7 +675,7 @@ export const groupRunsByCityAnchor = (
           : { longitude: center[0], latitude: center[1], zoom: 10 },
       };
     })
-    .sort((a, b) => b.runs.length - a.runs.length);
+    .sort((a, b) => a.firstVisit.localeCompare(b.firstVisit));
 };
 
 export const getBoundsForGeoData = (

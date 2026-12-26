@@ -1,5 +1,7 @@
 import { chinaCities } from '../static/city';
 import { US_STATES, US_CITIES, CITY_TO_STATE } from '@/static/us_locations';
+import { US_PARKS } from '@/static/us_parks';
+import { decodePolylineWithBBox } from '@core/polyline';
 import { parseMovingTime } from '@core/activityIndex';
 import {
   MUNICIPALITY_CITIES_ARR,
@@ -195,7 +197,40 @@ const EMPTY_LOCATION: LocationResult = {
 // Cache by location_country string (~204 unique strings across 3,833 activities!)
 const locationStringCache = new Map<string, LocationResult>();
 
+const parkCache = new Map<string, string>();
+
+// The park an activity starts in, if any
+const parkForRun = (run: Activity, location: string): string => {
+  const route = run.summary_polyline;
+  if (!route) return '';
+  let park = parkCache.get(route);
+  if (park === undefined) {
+    // NaN is outside every box
+    const [lng, lat] = decodePolylineWithBBox(route)?.coords[0] ?? [NaN, NaN];
+    const parts = location.split(',').map((part) => part.trim());
+    park =
+      US_PARKS.find(
+        ({ boxes, towns }) =>
+          !towns?.some((town) => parts.includes(town)) &&
+          boxes.some(
+            ([south, west, north, east]) =>
+              lat >= south && lat <= north && lng >= west && lng <= east
+          )
+      )?.name ?? '';
+    parkCache.set(route, park);
+  }
+  return park;
+};
+
+// A park takes the place of the town or county
 const locationForRun = (run: Activity): LocationResult => {
+  const result = parseLocation(run);
+  if (result.country !== 'United States') return result;
+  const park = parkForRun(run, run.location_country ?? '');
+  return park ? { ...result, city: park } : result;
+};
+
+const parseLocation = (run: Activity): LocationResult => {
   const location = run.location_country;
   if (!location) return EMPTY_LOCATION;
 

@@ -123,18 +123,51 @@ const US_PLACE_TO_CITY: Record<string, string> = {
   'Deep Gap': 'Burnsville',
 };
 
+// Counties the geocoder only names in Chinese
+const US_COUNTY_NAMES: Record<string, string> = {
+  韋克縣: 'Wake County',
+  橙縣: 'Orange County',
+  圣马刁县: 'San Mateo County',
+};
+const US_COUNTY_PATTERN = / County$|[县縣]$/;
+const US_STREET_OR_PLACE_PATTERN =
+  /\b(road|street|drive|avenue|boulevard|lane|way|highway|parkway|route|trail|path|greenway|loop|connector|bridge|parking|lot|park|lodge|center|rack|apartments)\b|^\d+$/i;
+
+// For places outside US_CITIES: the town just before the county, or the county
+const townOrCounty = (parts: string[]): string => {
+  const index = parts.findIndex((part) => US_COUNTY_PATTERN.test(part));
+  if (index < 0) return '';
+  const town = parts[index - 1];
+  return town && !US_STREET_OR_PLACE_PATTERN.test(town)
+    ? town
+    : (US_COUNTY_NAMES[parts[index]] ?? parts[index]);
+};
+
 // US locations arrive with Chinese or English names
 const extractUSCity = (location: string): { city: string; state: string } => {
   const state =
     Object.entries(US_STATES).find(([zh]) => location.includes(zh))?.[1] ?? '';
-  const city =
-    Object.entries(US_CITIES).find(([zh]) => location.includes(zh))?.[1] ??
-    Object.values(US_CITIES).find((en) => location.includes(en)) ??
+  const parts = location.split(',').map((part) => part.trim());
+  // A county or state can share a city's name, such as Washington County
+  const cityText = parts
+    .filter(
+      (part) =>
+        !US_COUNTY_PATTERN.test(part) &&
+        !Object.keys(US_STATES).some(
+          (name) => name.endsWith('州') && part.includes(name)
+        )
+    )
+    .join(',');
+  const knownCity =
+    Object.entries(US_CITIES).find(([zh]) => cityText.includes(zh))?.[1] ??
+    Object.values(US_CITIES).find((en) => cityText.includes(en)) ??
     Object.entries(US_PLACE_TO_CITY).find(([place]) =>
       location.includes(place)
-    )?.[1] ??
-    '';
-  return { city, state: state || CITY_TO_STATE[city] || '' };
+    )?.[1];
+  return {
+    city: knownCity ?? townOrCounty(parts),
+    state: state || CITY_TO_STATE[knownCity ?? ''] || '',
+  };
 };
 
 const isUSLocation = (location: string): boolean =>

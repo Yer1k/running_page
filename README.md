@@ -39,7 +39,7 @@ This site uses the **classic** theme (`theme_preset: classic` in `config.yml`). 
 
 | Feature | Where |
 | --- | --- |
-| US locations: Chinese-to-English state and city names, state inferred from city, parks and trails mapped to a nearby city | `src/static/us_locations.ts`, `extractUSCity` in `src/themes/classic/utils/utils.ts` |
+| US locations: Chinese-to-English state and city names, state inferred from city, parks and trails mapped to a nearby city, town or county for places outside the city list | `src/static/us_locations.ts`, `extractUSCity` in `src/themes/classic/utils/utils.ts` |
 | US state boundaries and highlighting on the zoomed-out map | `src/static/us_states.json`, `geoJsonForMap` in `src/themes/classic/utils/geoUtils.ts` |
 | Location view for non-Chinese sites (`ENABLE_LOCATION_FEATURES`, separate from `IS_CHINESE`), also shown during the city tour | `src/themes/classic/utils/const.ts`, `src/themes/classic/components/RunMap`, `src/themes/classic/pages/index.tsx` |
 | Theme-aware province/state fill color | `src/themes/classic/components/RunMap` |

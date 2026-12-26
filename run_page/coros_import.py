@@ -17,6 +17,7 @@ from generator import Generator
 from generator.db import update_or_create_activity
 from gpxtrackposter import track_loader
 from polyline_processor import filter_out
+from strava_titles import fill_titles, load_titles
 from tzfpy import get_tz
 
 # Used for activities without GPS, such as treadmill runs
@@ -119,6 +120,8 @@ def import_coros(dry_run=False, sql_file=SQL_FILE, json_file=JSON_FILE):
         if not update_or_create_activity(generator.session, activity):
             raise RuntimeError(f"Could not add activity {activity.id}")
     generator.session.commit()
+    filled = fill_titles(generator.session, load_titles())
+    print(f"Filled {filled} titles from Strava")
 
     activities = generator.load()
     with open(json_file, "w") as f:

@@ -49,6 +49,7 @@ The backend (`run_page/`, Python dependencies and tests, `ci.yml`, new sync work
 | Time-of-day periods (Dawn, Morning, Midday, Afternoon, Evening, Night) with a "Peak" label | `timeOfDayForRun` in `src/utils/utils.ts`, `PeriodStat.tsx` |
 | Location parsing fixes: semicolon variants, country name spacing, international cities, municipalities kept as one city | `src/utils/utils.ts`, `src/hooks/useActivities.ts` |
 | Coros sync for a US account that keeps older history: `data.db` is rebuilt from `activities.json`, duplicates are skipped by time, types match the old ones, and activities without GPS use `America/New_York` before 2026-12-27 and `America/Chicago` after | `run_page/coros_sync.py`, `run_page/coros_import.py`, `run_page/db_from_json.py`, `filter_on_export` in `run_page/generator/__init__.py` |
+| Strava titles for activities that have none (from Coros). Add them with `python run_page/strava_titles.py activities.csv` from a Strava export. `run_page/coros_titles.py` writes them back to Coros | `run_page/coros_titles.py`, `run_page/strava_titles.py`, `run_page/strava_titles.json`, `run_page/coros_import.py` |
 | Custom intro text on the yearly stats panel | `src/components/YearsStat`, `ENGLISH_INFO_MESSAGE` in `src/utils/const.ts` |
 
 ### Personal configuration (do not overwrite)

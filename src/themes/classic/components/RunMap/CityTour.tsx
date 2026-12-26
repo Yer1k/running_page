@@ -36,8 +36,13 @@ function useTourFrame(
 
   useEffect(() => {
     if (!map) return;
-    const { stops, selectedIndex } = tour;
-    const view = selectedIndex === null ? null : stops[selectedIndex].view;
+    const { stops, trips, selectedIndex, selectedTrip } = tour;
+    const view =
+      selectedTrip !== null
+        ? trips[selectedTrip].group.view
+        : selectedIndex === null
+          ? null
+          : stops[selectedIndex].view;
     const target = view
       ? {
           center: [view.longitude!, view.latitude!] as [number, number],
@@ -101,7 +106,7 @@ function useTourFrame(
 
 interface Props {
   tour: Tour;
-  onSelect: (_index: number) => void;
+  onSelect: (_index: number, _trip?: number | null) => void;
   onOverview: () => void;
 }
 
@@ -113,21 +118,33 @@ const CityTour = ({ tour, onSelect, onOverview }: Props) => {
   const [hovered, setHovered] = useState<number | null>(null);
   const [arrived, setArrived] = useState(-1);
   const dockRef = useRef<HTMLDivElement>(null);
-  const { stops, selectedIndex } = tour;
-  const cities = useMemo(
-    () =>
-      stops.map((stop) => {
+  const { stops, trips, selectedIndex, selectedTrip } = tour;
+  const hasReturns = trips.length > stops.length;
+  const summarize = useMemo(
+    () => (groups: Tour['stops']) =>
+      groups.map((stop) => {
         const km =
           stop.runs.reduce((sum, r) => sum + (r.distance || 0), 0) / 1000;
         const distance =
           km >= 100 ? Math.round(km).toLocaleString('en-US') : km.toFixed(1);
         return { city: stop.city, distance, count: stop.runs.length };
       }),
-    [stops]
+    []
+  );
+  const cities = useMemo(() => summarize(stops), [summarize, stops]);
+  const visits = useMemo(
+    () => summarize(trips.map((trip) => trip.group)),
+    [summarize, trips]
   );
   const frame = useTourFrame(tour, cities);
-  const current = frame?.play ? arrived : selectedIndex;
-  const selected = selectedIndex === null ? null : stops[selectedIndex];
+  const current = frame?.play ? (trips[arrived]?.place ?? -1) : selectedIndex;
+  const currentTrip = frame?.play ? arrived : selectedTrip;
+  const selected =
+    selectedTrip !== null
+      ? trips[selectedTrip].group
+      : selectedIndex === null
+        ? null
+        : stops[selectedIndex];
 
   const highlight = (i: number) => {
     setArrived(i);
@@ -147,26 +164,33 @@ const CityTour = ({ tour, onSelect, onOverview }: Props) => {
     }
   };
 
-  const cityProps = (i: number) => {
-    const { city, distance, count } = cities[i];
+  const itemProps = (
+    number: number,
+    { city, distance, count }: (typeof cities)[number],
+    firstVisit: string,
+    place: number,
+    trip: number | null
+  ) => {
     const date = tour.isTotal
-      ? ` · ${IS_CHINESE ? '首次' : 'First visit'} ${stops[i].firstVisit.slice(0, 10)}`
-      : '';
-    const description = `${i + 1} · ${city} · ${distance} km · ${count}${IS_CHINESE ? '次' : ' runs'}${date}`;
+      ? ` · ${IS_CHINESE ? '首次' : 'First visit'} ${firstVisit.slice(0, 10)}`
+      : hasReturns
+        ? ` · ${firstVisit.slice(0, 10)}`
+        : '';
+    const description = `${number} · ${city} · ${distance} km · ${count}${IS_CHINESE ? '次' : ' runs'}${date}`;
     return {
       'aria-label': description,
-      onMouseEnter: () => setHovered(i),
+      onMouseEnter: () => setHovered(place),
       onMouseLeave: () => setHovered(null),
-      onFocus: () => setHovered(i),
+      onFocus: () => setHovered(place),
       onBlur: () => setHovered(null),
       onClick: () => {
         const strip = dockRef.current;
-        const item = strip?.children[i] as HTMLElement | undefined;
+        const item = strip?.children[trip ?? place] as HTMLElement | undefined;
         if (strip && item)
           strip.scrollLeft =
             item.offsetLeft - (strip.clientWidth - item.offsetWidth) / 2;
         setHovered(null);
-        onSelect(i);
+        onSelect(place, trip);
       },
     };
   };
@@ -198,11 +222,11 @@ const CityTour = ({ tour, onSelect, onOverview }: Props) => {
             height="100%"
             aria-hidden="true"
           >
-            {frame.points.map(
+            {frame.points.legs.map(
               ({ leg }, i) =>
                 leg && (
                   <g
-                    key={stops[i].runs[0].run_id}
+                    key={trips[i].group.runs[0].run_id}
                     style={
                       {
                         '--start': `${leg.departure}ms`,
@@ -243,11 +267,11 @@ const CityTour = ({ tour, onSelect, onOverview }: Props) => {
                 )
             )}
           </svg>
-          {frame.points.map(({ x, y, arrival, label }, i) => (
+          {frame.points.stops.map(({ x, y, arrival, label, first }, i) => (
             <button
               key={stops[i].runs[0].run_id}
               type="button"
-              {...cityProps(i)}
+              {...itemProps(first + 1, cities[i], stops[i].firstVisit, i, null)}
               className={styles.stop}
               style={
                 {
@@ -260,9 +284,6 @@ const CityTour = ({ tour, onSelect, onOverview }: Props) => {
                 hovered === i || (hovered === null && current === i)
               }
               data-muted={hovered !== null && hovered !== i}
-              onAnimationStart={(e) => {
-                if (e.target === e.currentTarget) highlight(i);
-              }}
             >
               {label?.leader && (
                 <span
@@ -273,7 +294,7 @@ const CityTour = ({ tour, onSelect, onOverview }: Props) => {
                   }}
                 />
               )}
-              <span className={styles.number}>{i + 1}</span>
+              <span className={styles.number}>{first + 1}</span>
               {(label || hovered === i || current === i) && (
                 <span
                   className={styles.label}
@@ -294,6 +315,16 @@ const CityTour = ({ tour, onSelect, onOverview }: Props) => {
               )}
             </button>
           ))}
+          {/* Marks each arrival, including returns to an earlier place */}
+          {frame.play &&
+            frame.points.legs.map(({ arrival }, i) => (
+              <span
+                key={trips[i].group.runs[0].run_id}
+                className={styles.tick}
+                style={{ animationDelay: `${arrival}ms` }}
+                onAnimationStart={() => highlight(i)}
+              />
+            ))}
         </>
       )}
       {stops.length > 1 && (
@@ -302,7 +333,7 @@ const CityTour = ({ tour, onSelect, onOverview }: Props) => {
             <span
               className={styles.progress}
               style={{
-                animationDuration: `${frame.points[frame.points.length - 1].arrival + 680}ms`,
+                animationDuration: `${frame.points.legs[frame.points.legs.length - 1].arrival + 680}ms`,
               }}
               onAnimationEnd={() => {
                 setArrived(-1);
@@ -324,26 +355,41 @@ const CityTour = ({ tour, onSelect, onOverview }: Props) => {
             {IS_CHINESE ? '全部' : 'All'} ({cities.length})
           </button>
           <div className={styles.strip} ref={dockRef}>
-            {cities.map(({ city, distance }, i) => (
-              <button
-                type="button"
-                key={stops[i].runs[0].run_id}
-                {...cityProps(i)}
-                aria-pressed={selectedIndex === i}
-                data-highlight={hovered === i || current === i}
-                className={styles.item}
-              >
-                <span className={styles.index}>{i + 1}</span>
-                <span className={styles.details}>
-                  {city} <span className={styles.km}>{distance} km</span>
-                  {tour.isTotal && (
-                    <time dateTime={stops[i].firstVisit.slice(0, 10)}>
-                      {stops[i].firstVisit.slice(0, 10)}
-                    </time>
+            {visits.map((visit, i) => {
+              const { place, group } = trips[i];
+              const date = group.firstVisit.slice(0, 10);
+              return (
+                <button
+                  type="button"
+                  key={group.runs[0].run_id}
+                  {...itemProps(
+                    i + 1,
+                    visit,
+                    group.firstVisit,
+                    place,
+                    hasReturns ? i : null
                   )}
-                </span>
-              </button>
-            ))}
+                  aria-pressed={
+                    hasReturns ? selectedTrip === i : selectedIndex === i
+                  }
+                  data-highlight={
+                    hovered === null
+                      ? currentTrip === i
+                      : !hasReturns && hovered === i
+                  }
+                  className={styles.item}
+                >
+                  <span className={styles.index}>{i + 1}</span>
+                  <span className={styles.details}>
+                    {visit.city}{' '}
+                    <span className={styles.km}>{visit.distance} km</span>
+                    {(tour.isTotal || hasReturns) && (
+                      <time dateTime={date}>{date}</time>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
       )}

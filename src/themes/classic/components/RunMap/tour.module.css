@@ -244,6 +244,9 @@
     --from: 0;
     --to: -1;
   }
+  .tick {
+    animation: tick 1ms both;
+  }
   .progress {
     position: absolute;
     bottom: 0;
@@ -272,6 +275,11 @@
   }
 }
 
+@keyframes tick {
+  to {
+    visibility: hidden;
+  }
+}
 @keyframes progress {
   from {
     transform: scaleX(0);

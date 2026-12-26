@@ -1,9 +1,11 @@
 import type { MapRef } from 'react-map-gl/maplibre';
-import type { CityClusterGroup } from '../../utils/geoUtils';
+import type { CityClusterGroup, Trip } from '../../utils/geoUtils';
 
 export interface Tour {
   stops: CityClusterGroup[];
+  trips: Trip[];
   selectedIndex: number | null;
+  selectedTrip: number | null;
   play: boolean;
   isTotal: boolean;
 }
@@ -71,7 +73,7 @@ function makeArc(a: Point, b: Point, width: number, height: number) {
 
 export function projectTour(
   map: MapRef,
-  { stops, isTotal }: Tour,
+  { stops, trips, isTotal }: Tour,
   cities: { city: string; distance: string }[]
 ) {
   const { clientWidth: width, clientHeight: height } = map.getContainer();
@@ -82,9 +84,11 @@ export function projectTour(
     anchors,
     dense ? (compact ? 27 : 34) : compact ? 32 : 40
   );
-  const arcs = badges
+  const arcs = trips
     .slice(1)
-    .map((p, i) => makeArc(badges[i], p, width, height));
+    .map((trip, i) =>
+      makeArc(badges[trips[i].place], badges[trip.place], width, height)
+    );
   const samples = arcs.flatMap((arc) => arc.samples);
   // Reserve space for the entire caption, including the mileage. Place
   // constrained stops first so isolated cities don't crowd out their neighbours.
@@ -195,23 +199,31 @@ export function projectTour(
   const durations = arcs.map(
     (arc) => 400 + 850 * Math.sqrt(Math.min(1, arc.length / 600))
   );
-  const pause = isTotal ? 680 : 440;
-  const budget = isTotal ? 20000 : 10500;
+  const slow = isTotal || trips.length > stops.length;
+  const pause = slow ? 680 : 440;
+  const budget = slow ? 20000 : 10500;
   const pace = Math.min(
     1,
     budget / durations.reduce((sum, d) => sum + d + pause, 0)
   );
   let arrival = 60;
-  return badges.map((badge, i) => {
+  const legs = trips.map((_, i) => {
     const arc = arcs[i - 1];
     const departure = arrival + pause * pace;
     const duration = (durations[i - 1] ?? 0) * pace;
     if (arc) arrival = departure + duration;
-    return {
-      ...badge,
-      label: labels.get(i),
-      arrival,
-      leg: arc && { path: arc.path, departure, duration },
-    };
+    return { arrival, leg: arc && { path: arc.path, departure, duration } };
   });
+  return {
+    stops: badges.map((badge, i) => {
+      const first = trips.findIndex((trip) => trip.place === i);
+      return {
+        ...badge,
+        label: labels.get(i),
+        first,
+        arrival: legs[first].arrival,
+      };
+    }),
+    legs,
+  };
 }

@@ -678,6 +678,77 @@ export const groupRunsByCityAnchor = (
     .sort((a, b) => a.firstVisit.localeCompare(b.firstVisit));
 };
 
+export interface Trip {
+  place: number; // index into the tour's stops
+  group: CityClusterGroup;
+}
+
+// Cities this close count as the same place on a trip
+const TRIP_RADIUS_KM = 80;
+
+const viewForRuns = (runs: Activity[], center: Coordinate): IViewState =>
+  runs.length
+    ? getBoundsForGeoData(geoJsonForRuns(runs))
+    : { longitude: center[0], latitude: center[1], zoom: 10 };
+
+// Merges nearby cities into places, named after the one with the most runs,
+// then splits the runs into consecutive stays at each place.
+export const groupTrips = (
+  clusters: CityClusterGroup[]
+): { places: CityClusterGroup[]; trips: Trip[] } => {
+  const merged: CityClusterGroup[] = [];
+  for (const cluster of [...clusters].sort(
+    (a, b) => b.runs.length - a.runs.length
+  )) {
+    const place = merged.find(
+      (other) => distanceKm(other.center, cluster.center) <= TRIP_RADIUS_KM
+    );
+    if (!place) {
+      merged.push({ ...cluster });
+      continue;
+    }
+    place.runs = [...place.runs, ...cluster.runs];
+    place.trackRuns = [...place.trackRuns, ...cluster.trackRuns];
+    if (cluster.firstVisit < place.firstVisit)
+      place.firstVisit = cluster.firstVisit;
+  }
+  const places = merged
+    .map((place) => ({
+      ...place,
+      view: viewForRuns(place.trackRuns, place.center),
+    }))
+    .sort((a, b) => a.firstVisit.localeCompare(b.firstVisit));
+
+  const visits = places
+    .flatMap((place, index) => place.runs.map((run) => ({ run, index })))
+    .sort((a, b) =>
+      a.run.start_date_local.localeCompare(b.run.start_date_local)
+    );
+  const stays: { place: number; runs: Activity[] }[] = [];
+  for (const { run, index } of visits) {
+    const last = stays[stays.length - 1];
+    if (last?.place === index) last.runs.push(run);
+    else stays.push({ place: index, runs: [run] });
+  }
+  const tracked = new Set(places.flatMap((place) => place.trackRuns));
+  const trips = stays.map(({ place, runs }) => {
+    const trackRuns = runs.filter((run) => tracked.has(run));
+    const { city, center } = places[place];
+    return {
+      place,
+      group: {
+        city,
+        center,
+        runs,
+        trackRuns,
+        firstVisit: runs[0].start_date_local,
+        view: viewForRuns(trackRuns, center),
+      },
+    };
+  });
+  return { places, trips };
+};
+
 export const getBoundsForGeoData = (
   geoData: FeatureCollection<LineString>
 ): IViewState => {

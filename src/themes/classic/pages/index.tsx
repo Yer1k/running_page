@@ -37,6 +37,8 @@ import {
   geoJsonForRuns,
   getBoundsForGeoData,
   groupRunsByCityAnchor,
+  groupTrips,
+  type Trip,
   overviewClustersForGeoData,
   type CityClusterGroup,
   type IViewState,
@@ -217,21 +219,36 @@ const Index = () => {
 
   const isTotal = currentFilter.item === 'Total';
   const showTour = useCallback(
-    (stops: CityClusterGroup[], play: boolean) => {
+    (stops: CityClusterGroup[], play: boolean, trips?: Trip[]) => {
       const tracks = stops.flatMap((stop) => stop.trackRuns);
       displayedRunsRef.current = tracks;
       setIsAnimating(false);
-      setTour({ stops, selectedIndex: null, play, isTotal });
+      setTour({
+        stops,
+        trips: trips ?? stops.map((group, place) => ({ place, group })),
+        selectedIndex: null,
+        selectedTrip: null,
+        play,
+        isTotal,
+      });
       setAnimatedGeoData(geoJsonForRuns(tracks, darkRef.current));
     },
     [isTotal]
   );
 
   const handleSelectTourStop = useCallback(
-    (stopIndex: number) => {
-      const stop = tour?.stops[stopIndex];
+    (stopIndex: number, tripIndex: number | null = null) => {
+      const stop =
+        tripIndex === null
+          ? tour?.stops[stopIndex]
+          : tour?.trips[tripIndex]?.group;
       if (!tour || !stop) return;
-      setTour({ ...tour, selectedIndex: stopIndex, play: false });
+      setTour({
+        ...tour,
+        selectedIndex: stopIndex,
+        selectedTrip: tripIndex,
+        play: false,
+      });
       displayedRunsRef.current = stop.trackRuns;
       setAnimatedGeoData(geoJsonForRuns(stop.trackRuns, darkRef.current));
       const km =
@@ -252,7 +269,7 @@ const Index = () => {
 
   const handleBackToTourOverview = useCallback(() => {
     if (!tour) return;
-    showTour(tour.stops, false);
+    showTour(tour.stops, false, tour.trips);
     setTitle(`${year} Year Running Heatmap`);
   }, [tour, showTour, year]);
 
@@ -432,19 +449,28 @@ const Index = () => {
   useEffect(() => {
     if (singleRunId !== null) return;
     const frameId = requestAnimationFrame(() => {
-      const clusters = groupRunsByCityAnchor(runs, activities);
+      let clusters = groupRunsByCityAnchor(runs, activities);
+      let trips: Trip[] | undefined;
+      // A single year also shows the return trips
+      if (/^\d{4}$/.test(currentFilter.item)) {
+        ({ places: clusters, trips } = groupTrips(clusters));
+      }
       if (clusters.length >= 2) {
-        if (isTotal) {
-          clusters.sort((a, b) => a.firstVisit.localeCompare(b.firstVisit));
-        }
-        showTour(clusters, true);
+        showTour(clusters, true, trips);
         return;
       }
       const city = clusters[0];
       const tracks = city?.trackRuns ?? runs;
       setTour(
         city && !tracks.length
-          ? { stops: clusters, selectedIndex: 0, play: false, isTotal }
+          ? {
+              stops: clusters,
+              trips: [{ place: 0, group: city }],
+              selectedIndex: 0,
+              selectedTrip: null,
+              play: false,
+              isTotal,
+            }
           : null
       );
       setViewState(city?.view ?? bounds);
@@ -466,6 +492,7 @@ const Index = () => {
     singleRunId,
     tourReplay,
     showTour,
+    currentFilter.item,
   ]);
 
   // Recolor the currently displayed subset on theme change without resetting camera or selection

@@ -84,3 +84,8 @@ Reported on 2026-12-26. Not reproduced or investigated yet.
 Likely places to start: the city tour in
 `src/themes/classic/pages/index.tsx`, and `groupRunsByCityAnchor` in
 `src/themes/classic/utils/geoUtils.ts`, which sets each stop's position and zoom.
+
+## Improve the mobile layout
+
+The site needs a better layout on phones, especially the classic theme
+(`?theme=classic`). The dashboard theme, now the default, needs a check too.

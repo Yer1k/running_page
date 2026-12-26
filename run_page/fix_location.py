@@ -19,6 +19,9 @@ from generator.db import Activity, init_db
 from geopy.exc import GeocoderServiceError, GeocoderTimedOut
 from geopy.geocoders import Nominatim
 
+# Give up after this many failures in a row, the service is likely refusing us
+MAX_CONSECUTIVE_FAILURES = 5
+
 # Initialize geocoder
 geocoder = Nominatim(user_agent="running_page_location_fix")
 
@@ -163,8 +166,9 @@ def fix_locations(session, dry_run=False, limit=None):
     query = session.query(Activity).filter(
         (Activity.location_country == "China")
         | (
-            (Activity.location_country.is_(None))
-            & (Activity.summary_polyline.isnot(None))
+            (Activity.location_country.is_(None) | (Activity.location_country == ""))
+            # Activities without a route have no coordinates to look up
+            & (Activity.summary_polyline != "")
         )
     )
 
@@ -174,6 +178,7 @@ def fix_locations(session, dry_run=False, limit=None):
     activities = query.all()
     total_checked = len(activities)
     fixed_count = 0
+    failures = 0
 
     print(f"Found {total_checked} activities that may need location fixes")
 
@@ -182,8 +187,14 @@ def fix_locations(session, dry_run=False, limit=None):
 
         if fix_location_for_activity(session, activity, dry_run):
             fixed_count += 1
+            failures = 0
             if not dry_run:
                 session.commit()
+        else:
+            failures += 1
+            if failures >= MAX_CONSECUTIVE_FAILURES:
+                print(f"Stopping after {failures} failures in a row")
+                break
 
         # Rate limiting: be nice to geocoding service
         if i < total_checked:

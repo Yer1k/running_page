@@ -48,7 +48,7 @@ This site uses the **classic** theme (`theme_preset: classic` in `config.yml`). 
 | English location summary, messages and Summary page hints | `src/themes/classic/components/LocationStat`, `src/themes/classic/components/ActivityList`, `src/themes/classic/utils/const.ts` |
 | Time-of-day periods (Dawn, Morning, Midday, Afternoon, Evening, Night) with a "Peak" label and click-to-filter | `timeOfDayForRun` in `src/themes/classic/utils/utils.ts`, `PeriodStat.tsx` |
 | Location parsing fixes: semicolon variants, country name spacing, international cities, municipalities kept as one city | `src/themes/classic/utils/utils.ts`, `src/themes/classic/hooks/useActivities.ts`, `src/themes/classic/static/city.ts` |
-| Coros sync for a US account that keeps older history: `data.db` is rebuilt from `activities.json`, duplicates are skipped by time, types match the old ones, and activities without GPS use `America/New_York` before 2026-12-27 and `America/Chicago` after | `run_page/coros_sync.py`, `run_page/coros_import.py`, `run_page/db_from_json.py`, `filter_on_export` in `run_page/generator/__init__.py` |
+| Coros sync for a US account that keeps older history: `data.db` is rebuilt from `activities.json`, duplicates are skipped by time, types match the old ones, and activities without GPS use `America/New_York` before 2026-12-27 and `America/Chicago` after. Each sync fills in missing locations | `run_page/coros_sync.py`, `run_page/coros_import.py`, `run_page/db_from_json.py`, `run_page/fix_location.py`, `filter_on_export` in `run_page/generator/__init__.py` |
 | Custom intro text on the yearly stats panel | `src/themes/classic/components/YearsStat`, `ENGLISH_INFO_MESSAGE` in `src/themes/classic/utils/const.ts` |
 
 ### Personal configuration (do not overwrite)

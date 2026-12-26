@@ -48,13 +48,14 @@ The backend (`run_page/`, Python dependencies and tests, `ci.yml`, new sync work
 | English location summary and messages | `src/components/LocationStat`, `src/utils/const.ts` |
 | Time-of-day periods (Dawn, Morning, Midday, Afternoon, Evening, Night) with a "Peak" label | `timeOfDayForRun` in `src/utils/utils.ts`, `PeriodStat.tsx` |
 | Location parsing fixes: semicolon variants, country name spacing, international cities, municipalities kept as one city | `src/utils/utils.ts`, `src/hooks/useActivities.ts` |
+| Coros sync for a US account that keeps older history: `data.db` is rebuilt from `activities.json`, duplicates are skipped by time, types match the old ones, and activities without GPS use `America/New_York` before 2026-12-27 and `America/Chicago` after | `run_page/coros_sync.py`, `run_page/coros_import.py`, `run_page/db_from_json.py`, `filter_on_export` in `run_page/generator/__init__.py` |
 | Custom intro text on the yearly stats panel | `src/components/YearsStat`, `ENGLISH_INFO_MESSAGE` in `src/utils/const.ts` |
 
 ### Personal configuration (do not overwrite)
 
 - **Site** (`src/static/site-metadata.ts`, `public/images/favicon.png`): title, URL `running.yer1k.com`, avatar, Strava and About links.
 - **Frontend settings** (`src/utils/const.ts`): MapTiler `dataviz-light` / `dataviz-dark` and tokens, Google Analytics, `IS_CHINESE = false`, lights on, elevation gain, rich titles, grid animation.
-- **Data sync** (`.github/workflows/run_data_sync.yml`): Strava, daily at 14:00 UTC, name and birth month, GitHub cache and save-to-parqent on, 21.1 km highlight thresholds, frontend paths trigger a run.
+- **Data sync** (`.github/workflows/run_data_sync.yml`): Coros (`teamapi.coros.com`), daily at 14:00 UTC, name and birth month, GitHub cache and save-to-parqent on, 21.1 km highlight thresholds, frontend paths trigger a run.
 - **Custom domain** (`.github/workflows/gh-pages.yml`, `public/404.html`): the site is served from `/`, not `/<repo name>`.
 - **Data and generated files:** `src/static/activities.json` and `assets/*.svg`. Never take these from upstream.
 - **This README.** `README-CN.md` is intentionally absent.

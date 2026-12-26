@@ -41,7 +41,7 @@ concurrency:
 
 env:
   # please change to your own config.
-  RUN_TYPE: strava # support strava/nike/garmin/coros/garmin_cn/garmin_sync_cn_global/keep/only_gpx/only_fit/nike_to_strava/strava_to_garmin/tcx_to_garmin/strava_to_garmin_cn/garmin_to_strava/garmin_to_strava_cn/codoon/oppo/intervals_icu/strava_web/health_auto_export/db_updater, Please change the 'pass' it to your own
+  RUN_TYPE: coros # support strava/nike/garmin/coros/garmin_cn/garmin_sync_cn_global/keep/only_gpx/only_fit/nike_to_strava/strava_to_garmin/tcx_to_garmin/strava_to_garmin_cn/garmin_to_strava/garmin_to_strava_cn/codoon/oppo/intervals_icu/strava_web/health_auto_export/db_updater, Please change the 'pass' it to your own
   ATHLETE: Dingkun
   TITLE: Dingkun Running
   MIN_GRID_DISTANCE: 10 # change min distance here
@@ -152,8 +152,11 @@ jobs:
 
       - name: Run sync Coros script
         if: env.RUN_TYPE == 'coros'
+        env:
+          COROS_ACCOUNT: ${{ secrets.COROS_ACCOUNT }}
+          COROS_PASSWORD: ${{ secrets.COROS_PASSWORD }}
         run: |
-          python run_page/coros_sync.py ${{ secrets.COROS_ACCOUNT }} ${{ secrets.COROS_PASSWORD }}
+          python run_page/coros_sync.py "$COROS_ACCOUNT" "$COROS_PASSWORD"
         # If you only want to sync `type running` add args --only-run, default script is to sync all data (rides , swims, strengths trains, hikes, runs, etc.).
         # python run_page/coros_sync.py ${{ secrets.COROS_ACCOUNT }} ${{ secrets.COROS_PASSWORD }} --only-run
 

@@ -26,6 +26,9 @@ run_venv/
 # gpx files
 *.gpx
 
+# raw activity files with unfiltered GPS
+FIT_OUT/*.fit
+
 # data.db
 run_page/data.db
 

@@ -27,6 +27,8 @@ class Generator:
         self.client_secret = ""
         self.refresh_token = ""
         self.only_run = False
+        # trim routes on export, unless they were trimmed before saving
+        self.filter_on_export = not IGNORE_BEFORE_SAVING
 
     def set_strava_config(self, client_id, client_secret, refresh_token):
         self.client_id = client_id
@@ -163,7 +165,7 @@ class Generator:
                     exported_activity["summary_polyline"] = filter_route(
                         exported_activity["summary_polyline"]
                     )
-            elif not IGNORE_BEFORE_SAVING:
+            elif self.filter_on_export:
                 exported_activity["summary_polyline"] = filter_out(
                     exported_activity["summary_polyline"]
                 )

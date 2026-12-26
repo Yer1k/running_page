@@ -24,6 +24,8 @@ DEFAULT_TIMEZONE = os.getenv("RUNNING_PAGE_TIMEZONE") or "America/Chicago"
 # Older ones without GPS were recorded while living in Eastern time
 OLD_TIMEZONE = "America/New_York"
 OLD_BEFORE = datetime.datetime(2026, 12, 27, tzinfo=ZoneInfo("America/Chicago"))
+# Exceptions for activities without GPS, by UTC date
+TIMEZONE_EXCEPTIONS = {datetime.date(2026, 11, 9): "America/Chicago"}
 
 # FIT sport names to the types already in the history
 TYPE_DICT = {
@@ -65,6 +67,7 @@ def to_activity(track):
 
     # Use the offset on the activity's own date, so daylight saving is right
     zone = OLD_TIMEZONE if track.start_time < OLD_BEFORE else DEFAULT_TIMEZONE
+    zone = TIMEZONE_EXCEPTIONS.get(track.start_time.date(), zone)
     if track.start_latlng:
         zone = get_tz(lng=track.start_latlng.lon, lat=track.start_latlng.lat) or zone
     local = track.start_time.astimezone(ZoneInfo(zone))

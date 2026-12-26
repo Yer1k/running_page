@@ -31,7 +31,7 @@
 
 Synced with [yihong0618/running_page](https://github.com/yihong0618/running_page) at `5108667` (2026-12-22). Newer upstream changes are not covered.
 
-This site uses the **classic** theme (`theme_preset: classic` in `config.yml`). The upstream dashboard theme is still selectable, but apart from the US footprint map your features are not in it.
+This site defaults to the upstream **dashboard** theme (`theme_preset: dashboard` in `config.yml`). The **classic** theme is still selectable, and most of the features below exist only there.
 
 **Rule for updating from upstream: keep everything under "Custom features" and "Personal configuration".** Merge shared files change by change. Do not replace a file with the upstream version, or keep the whole fork version and drop the upstream changes.
 
@@ -60,7 +60,7 @@ This site uses the **classic** theme (`theme_preset: classic` in `config.yml`). 
 
 - **Dashboard header** (`src/components/Header.tsx`): a notebook mark and "yer1k’s activity notebook".
 - **Site** (`src/static/site-metadata.ts`, `public/images/favicon.png`): title, URL `running.yer1k.com`, avatar, Strava and About links.
-- **Frontend settings** (`config.yml`): English, classic theme, avatar. (`src/themes/classic/utils/const.ts`): MapTiler `dataviz-light` / `dataviz-dark` and token, `IS_CHINESE = false`, lights on, elevation gain, rich titles, grid animation. (`src/themes/classic/utils/analytics.ts`): Google Analytics.
+- **Frontend settings** (`config.yml`): English, dashboard theme, avatar. (`src/themes/classic/utils/const.ts`): MapTiler `dataviz-light` / `dataviz-dark` and token, `IS_CHINESE = false`, lights on, elevation gain, rich titles, grid animation. (`src/themes/classic/utils/analytics.ts`): Google Analytics.
 - **Data sync** (`.github/workflows/run_data_sync.yml`): Coros (`teamapi.coros.com`), daily at 14:00 UTC, name and birth month, GitHub cache and save-to-parqent on, 21.1 km highlight thresholds, frontend paths trigger a run.
 - **Custom domain** (`.github/workflows/gh-pages.yml`, `public/404.html`): the site is served from `/`, not `/<repo name>`.
 - **Data and generated files:** `src/static/activities.json` and `assets/*.svg`. Never take these from upstream.

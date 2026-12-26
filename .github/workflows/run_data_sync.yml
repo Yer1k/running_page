@@ -138,6 +138,10 @@ jobs:
         uses: actions/cache/restore@v4
         with: *sync-data-cache
 
+      # The assets cache also holds this tracked source file, keep the committed one
+      - name: Restore tracked asset index
+        run: git checkout -- assets/index.tsx
+
       - name: Run sync Nike script
         if: env.RUN_TYPE == 'nike'
         run: |

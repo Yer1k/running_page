@@ -42,6 +42,7 @@ import {
   type IViewState,
 } from '../utils/geoUtils';
 import { useTheme } from '../hooks/useTheme';
+import { translateCityName } from '../utils/cityTranslation';
 
 const HASH_RUN_CHANGE_EVENT = 'running-page-hash-run-change';
 const ANIMATION_STEPS = 30;
@@ -268,7 +269,7 @@ const Index = () => {
       setCurrentFilter({ item, func });
       setRunIndex(-1);
       setFallbackActivity(null);
-      setTitle(`${item} ${name} Running Heatmap`);
+      setTitle(`${translateCityName(item)} ${name} Running Heatmap`);
       selectedRunIdRef.current = null;
       selectedRunDateRef.current = null;
       setTour(null);
@@ -583,7 +584,7 @@ const Index = () => {
                 <span>
                   {IS_CHINESE
                     ? `当前筛选：${currentFilter.item}`
-                    : `Filtered by ${currentFilter.item}`}
+                    : `Filtered by ${translateCityName(currentFilter.item)}`}
                 </span>
                 <button
                   type="button"

@@ -74,3 +74,13 @@ never edit titles in Coros.
   the cookie lasts, storing it as a GitHub secret (it is effectively my Strava
   login), and Strava's terms on automated access. Start with a local test that
   only prints recent titles.
+
+## Total view: points are off at the map zoom
+
+On the Total view, the points do not line up with the map's zoom setting.
+
+Reported on 2026-12-26. Not reproduced or investigated yet.
+
+Likely places to start: the city tour in
+`src/themes/classic/pages/index.tsx`, and `groupRunsByCityAnchor` in
+`src/themes/classic/utils/geoUtils.ts`, which sets each stop's position and zoom.

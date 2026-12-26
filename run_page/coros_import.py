@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 import polyline
 from config import FIT_FOLDER, JSON_FILE, SQL_FILE, run_map, start_point
 from db_from_json import load_json_activities, parse_duration, restore_db
+from fix_location import fix_locations
 from generator import Generator
 from generator.db import update_or_create_activity
 from gpxtrackposter import track_loader
@@ -119,6 +120,10 @@ def import_coros(dry_run=False, sql_file=SQL_FILE, json_file=JSON_FILE):
         if not update_or_create_activity(generator.session, activity):
             raise RuntimeError(f"Could not add activity {activity.id}")
     generator.session.commit()
+
+    # Lookups can fail during the sync, so retry any activity still without one
+    fixed, checked = fix_locations(generator.session)
+    print(f"Filled in {fixed} of {checked} missing locations")
 
     activities = generator.load()
     with open(json_file, "w") as f:

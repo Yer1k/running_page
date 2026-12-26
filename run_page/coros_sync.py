@@ -6,14 +6,13 @@ import time
 
 import aiofiles
 import httpx
-from config import FOLDER_DICT, JSON_FILE, SQL_FILE
-
-from utils import make_activities_file
+from config import FOLDER_DICT
+from coros_import import import_coros
 
 COROS_URL_DICT = {
-    "LOGIN_URL": "https://teamcnapi.coros.com/account/login",
-    "DOWNLOAD_URL": "https://teamcnapi.coros.com/activity/detail/download",
-    "ACTIVITY_LIST": "https://teamcnapi.coros.com/activity/query",
+    "LOGIN_URL": "https://teamapi.coros.com/account/login",
+    "DOWNLOAD_URL": "https://teamapi.coros.com/activity/detail/download",
+    "ACTIVITY_LIST": "https://teamapi.coros.com/activity/query",
 }
 
 COROS_TYPE_DICT = {
@@ -36,7 +35,7 @@ class Coros:
     async def login(self):
         url = COROS_URL_DICT.get("LOGIN_URL")
         headers = {
-            "authority": "teamcnapi.coros.com",
+            "authority": "teamapi.coros.com",
             "accept": "application/json, text/plain, */*",
             "accept-language": "zh-CN,zh;q=0.9",
             "content-type": "application/json;charset=UTF-8",
@@ -62,7 +61,7 @@ class Coros:
                 )
             self.headers = {
                 "accesstoken": access_token,
-                "cookie": f"CPL-coros-region=2; CPL-coros-token={access_token}",
+                "cookie": f"CPL-coros-region=1; CPL-coros-token={access_token}",
             }
             self.is_only_running = is_only_running
             self.req = httpx.AsyncClient(timeout=TIME_OUT, headers=self.headers)
@@ -80,6 +79,10 @@ class Coros:
             url = f"{COROS_URL_DICT.get('ACTIVITY_LIST')}?&modeList={mode_list_str}&pageNumber={page_number}&size=20"
             response = await self.req.get(url)
             data = response.json()
+            if data.get("result") != "0000":
+                raise Exception(  # noqa: TRY002
+                    f"Coros activity list failed: {data.get('result')} {data.get('message')}"
+                )
             activities = data.get("data", {}).get("dataList", None)
             if not activities:
                 break
@@ -142,7 +145,8 @@ def get_downloaded_ids(folder):
     return [i.split(".")[0] for i in os.listdir(folder) if not i.startswith(".")]
 
 
-async def download_and_generate(account, password, only_run, file_type):
+async def download_and_generate(account, password, only_run, dry_run=False):
+    file_type = "fit"
     folder = FOLDER_DICT[file_type]
     downloaded_ids = get_downloaded_ids(folder)
     coros = Coros(account, password)
@@ -168,7 +172,7 @@ async def download_and_generate(account, password, only_run, file_type):
     )
     print(f"Download finished. Elapsed {time.time()-start_time} seconds")
     await coros.req.aclose()
-    make_activities_file(SQL_FILE, folder, JSON_FILE, file_type)
+    import_coros(dry_run=dry_run)
 
 
 async def gather_with_concurrency(n, tasks):
@@ -195,30 +199,17 @@ if __name__ == "__main__":
     )
 
     parser.add_argument(
-        "--tcx",
-        dest="download_file_type",
-        action="store_const",
-        const="tcx",
-        default="fit",
-        help="to download personal documents or ebook",
-    )
-    parser.add_argument(
-        "--gpx",
-        dest="download_file_type",
-        action="store_const",
-        const="gpx",
-        default="fit",
-        help="to download personal documents or ebook",
+        "--dry-run",
+        action="store_true",
+        help="download and list new activities without saving them",
     )
     options = parser.parse_args()
 
     account = options.account
     password = options.password
     is_only_running = options.only_run
-    file_type = options.download_file_type
-    file_type = file_type if file_type in ["gpx", "tcx", "fit"] else "fit"
     encrypted_pwd = hashlib.md5(password.encode()).hexdigest()
 
     asyncio.run(
-        download_and_generate(account, encrypted_pwd, is_only_running, file_type)
+        download_and_generate(account, encrypted_pwd, is_only_running, options.dry_run)
     )

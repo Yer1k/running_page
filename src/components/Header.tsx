@@ -32,7 +32,27 @@ export function Header({ dark, toggleTheme, page, onNavigate }: HeaderProps) {
           title={locale === 'zh' ? '回到首页' : 'Go to home'}
           className="cursor-pointer border-0 bg-transparent p-0 text-xl font-bold text-[var(--color-text)]"
         >
-          RUNNING<span className="text-[var(--color-run)]">.</span>PAGE
+          <span className="flex items-center gap-2.5">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-[22px] w-[22px] shrink-0 text-[var(--color-accent)]"
+            >
+              <path d="M2 6h4M2 10h4M2 14h4M2 18h4M16 2v20" />
+              <rect x="4" y="2" width="16" height="20" rx="2" />
+            </svg>
+            <span>
+              yer1k&rsquo;s{' '}
+              <span className="font-normal text-[var(--color-muted)]">
+                activity notebook
+              </span>
+            </span>
+          </span>
         </button>
 
         {/* Right nav */}

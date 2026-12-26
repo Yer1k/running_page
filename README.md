@@ -55,6 +55,7 @@ This site uses the **classic** theme (`theme_preset: classic` in `config.yml`). 
 
 ### Personal configuration (do not overwrite)
 
+- **Dashboard header** (`src/components/Header.tsx`): a notebook mark and "yer1k’s activity notebook".
 - **Site** (`src/static/site-metadata.ts`, `public/images/favicon.png`): title, URL `running.yer1k.com`, avatar, Strava and About links.
 - **Frontend settings** (`config.yml`): English, classic theme, avatar. (`src/themes/classic/utils/const.ts`): MapTiler `dataviz-light` / `dataviz-dark` and token, `IS_CHINESE = false`, lights on, elevation gain, rich titles, grid animation. (`src/themes/classic/utils/analytics.ts`): Google Analytics.
 - **Data sync** (`.github/workflows/run_data_sync.yml`): Coros (`teamapi.coros.com`), daily at 14:00 UTC, name and birth month, GitHub cache and save-to-parqent on, 21.1 km highlight thresholds, frontend paths trigger a run.

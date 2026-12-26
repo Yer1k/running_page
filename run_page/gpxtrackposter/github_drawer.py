@@ -1,7 +1,7 @@
+import argparse
 import calendar
 import datetime
 import locale
-import argparse
 
 import svgwrite
 
@@ -86,7 +86,7 @@ class GithubDrawer(TracksDrawer):
                     ]
                 ]
                 # support windows or others doesn't support locale Name, by Hard code
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 print(str(e))
                 month_names = [
                     "Jan",

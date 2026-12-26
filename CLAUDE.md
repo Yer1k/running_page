@@ -84,15 +84,15 @@ pnpm data:clean    # Remove database, activities, and generated files
 
 ### Frontend Architecture
 
-Upstream 3.0 layout. `src/App.tsx` loads a theme; `config.yml` picks the default, which is `classic` here.
+Upstream 3.0 layout. `src/App.tsx` loads a theme; `config.yml` picks the default, which is `dashboard` here.
 
-- `src/themes/classic/`: the theme this site uses
+- `src/themes/classic/`: the previous default, still selectable; holds most fork features
   - `pages/index.tsx`: main page with map, activity list and statistics
   - `components/`: `RunMap/` (MapLibre map and city tour), `ActivityList/` (summary page), `RunTable/`, `LocationStat/`, `YearsStat/`, `YearStat/`
   - `utils/utils.ts`: location parsing, titles, time of day, filters
   - `utils/geoUtils.ts`: polylines, GeoJSON, map styles, city clustering
   - `utils/const.ts`: map vendor, language and display settings
-- `src/themes/dashboard/` and `src/components/`: upstream's dashboard theme
+- `src/themes/dashboard/` and `src/components/`: upstream's dashboard theme, the default here
 - `src/core/`: shared hooks, theme, i18n and data loading
 
 ### Map Integration

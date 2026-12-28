@@ -1,13 +1,15 @@
 """
 Add downloaded Coros FIT files to the existing activity history.
 
-Existing activities are never changed. A Coros activity is skipped when it is
-already there, matched by ID or by time (Strava and Coros use different IDs).
+A Coros activity is skipped when it is already there, matched by ID or by time
+(Strava and Coros use different IDs). The only change made to existing activities
+is filling an empty title with the one typed in Coros.
 """
 
 import datetime
 import json
 import os
+import re
 from zoneinfo import ZoneInfo
 
 import polyline
@@ -15,7 +17,7 @@ from config import FIT_FOLDER, JSON_FILE, SQL_FILE, run_map, start_point
 from db_from_json import load_json_activities, parse_duration, restore_db
 from fix_location import fix_locations
 from generator import Generator
-from generator.db import update_or_create_activity
+from generator.db import Activity, update_or_create_activity
 from gpxtrackposter import track_loader
 from polyline_processor import filter_out
 from tzfpy import get_tz
@@ -42,13 +44,44 @@ TYPE_DICT = {
 
 SAME_START = datetime.timedelta(minutes=2)
 
+# Coros names an activity "<place> <sport>", such as "Frisco Run". Those are not
+# titles, so the site keeps making its own. A typed title ending the same way is
+# skipped too.
+DEFAULT_TITLE = re.compile(
+    r"(^|\s)(Run|Hike|Walk|Bike|Ride|Swim|Climb|Bouldering|Flatwater|Wakesurfing)$"
+)
+
+
+def parse_start(value):
+    start = datetime.datetime.fromisoformat(value)
+    return start if start.tzinfo else start.replace(tzinfo=datetime.UTC)
+
+
+def fill_titles(activities, titles):
+    """Fill empty titles from Coros (start time, title) pairs. Return the count."""
+    typed = []
+    for timestamp, title in titles:
+        title = (title or "").strip()
+        if timestamp and title and not DEFAULT_TITLE.search(title):
+            start = datetime.datetime.fromtimestamp(timestamp, datetime.UTC)
+            typed.append((start, title))
+
+    filled = 0
+    for activity in activities:
+        if activity.name or not typed:
+            continue
+        start = parse_start(activity.start_date)
+        nearest, title = min(typed, key=lambda item: abs(item[0] - start))
+        if abs(nearest - start) <= SAME_START:
+            activity.name = title
+            filled += 1
+    return filled
+
 
 def existing_intervals(activities):
     intervals = []
     for item in activities:
-        start = datetime.datetime.fromisoformat(item["start_date"])
-        if not start.tzinfo:
-            start = start.replace(tzinfo=datetime.UTC)
+        start = parse_start(item["start_date"])
         intervals.append((start, start + parse_duration(item["moving_time"])))
     return intervals
 
@@ -103,7 +136,7 @@ def find_new_activities(data_dir=FIT_FOLDER, json_file=JSON_FILE):
     return sorted(new, key=lambda a: a.start_date), skipped
 
 
-def import_coros(dry_run=False, sql_file=SQL_FILE, json_file=JSON_FILE):
+def import_coros(dry_run=False, sql_file=SQL_FILE, json_file=JSON_FILE, titles=()):
     new, skipped = find_new_activities(json_file=json_file)
     print(f"{len(new)} new activities, {skipped} already in the history")
     for a in new:
@@ -119,6 +152,8 @@ def import_coros(dry_run=False, sql_file=SQL_FILE, json_file=JSON_FILE):
     for activity in new:
         if not update_or_create_activity(generator.session, activity):
             raise RuntimeError(f"Could not add activity {activity.id}")
+    filled = fill_titles(generator.session.query(Activity), titles)
+    print(f"Filled in {filled} titles from Coros")
     generator.session.commit()
 
     # Lookups can fail during the sync, so retry any activity still without one

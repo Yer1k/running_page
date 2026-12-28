@@ -32,6 +32,8 @@ class Coros:
         self.is_only_running = is_only_running
         self.headers = None
         self.req = None
+        # (start time, title) of every listed activity
+        self.titles = []
 
     async def login(self):
         url = COROS_URL_DICT.get("LOGIN_URL")
@@ -92,6 +94,7 @@ class Coros:
                 if label_id is None:
                     continue
                 all_activities_ids_types.append([label_id, sport_type])
+                self.titles.append((activity.get("startTime"), activity.get("name")))
 
             page_number += 1
 
@@ -172,7 +175,7 @@ async def download_and_generate(account, password, only_run, dry_run=False):
     )
     print(f"Download finished. Elapsed {time.time()-start_time} seconds")
     await coros.req.aclose()
-    import_coros(dry_run=dry_run)
+    import_coros(dry_run=dry_run, titles=coros.titles)
 
 
 async def gather_with_concurrency(n, tasks):

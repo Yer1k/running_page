@@ -11,6 +11,7 @@ import {
   summaryChart,
   type SummaryPeriod,
 } from '../utils/summary';
+import { TYPE_GROUPS, TYPE_LABELS, toTypeGroup } from '@/core/activityTypes';
 
 const control =
   'rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-sm text-[var(--color-text)]';
@@ -18,18 +19,6 @@ const panel =
   'rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 sm:p-6';
 const number = (value: number) =>
   value.toLocaleString(undefined, { maximumFractionDigits: 2 });
-
-const SPORT_LABELS: Record<string, { zh: string; en: string }> = {
-  Run: { zh: '跑步', en: 'Run' },
-  Walk: { zh: '步行', en: 'Walk' },
-  Workout: { zh: '训练', en: 'Workout' },
-  Ride: { zh: '骑行', en: 'Ride' },
-  Hike: { zh: '徒步', en: 'Hike' },
-};
-
-function sportLabel(type: string, zh: boolean): string {
-  return SPORT_LABELS[type]?.[zh ? 'zh' : 'en'] ?? type;
-}
 
 const SummaryCard = memo(function SummaryCard({
   activities,
@@ -173,12 +162,16 @@ export function SummaryPage({
   const [limit, setLimit] = useState(12);
 
   const actIdx = getActivityIndex(activities);
-  const sports = actIdx.sortedTypes;
+  const sports = TYPE_GROUPS.filter((group) =>
+    actIdx.sortedTypes.some((type) => toTypeGroup(type) === group)
+  );
   const years = actIdx.availableYearStrings;
 
   const groups = useMemo(() => {
-    const idx = getActivityIndex(activities);
-    const base = sport === 'all' ? activities : (idx.byType.get(sport) ?? []);
+    const base =
+      sport === 'all'
+        ? activities
+        : activities.filter((a) => toTypeGroup(a.type) === sport);
     const filtered =
       period === 'life' || year === 'all'
         ? base
@@ -215,7 +208,7 @@ export function SummaryPage({
               <option value="all">{zh ? '全部运动' : 'All sports'}</option>
               {sports.map((s) => (
                 <option key={s} value={s}>
-                  {sportLabel(s, zh)}
+                  {TYPE_LABELS[s][zh ? 'zh' : 'en']}
                 </option>
               ))}
             </select>

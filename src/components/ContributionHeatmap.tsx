@@ -29,6 +29,12 @@ import {
 } from '../core/activityIndex';
 import { useLocale } from '../hooks/useLocale';
 import { useTheme } from '../hooks/useTheme';
+import {
+  TYPE_GROUPS,
+  TYPE_LABELS,
+  toTypeGroup,
+  type TypeGroup,
+} from '@/core/activityTypes';
 
 const MAX_VISIBLE_YEARS = 10;
 const HEATMAP_GAP = 3;
@@ -79,38 +85,18 @@ interface HeatmapProps {
   onSelectActivity?: (a: Activity | null) => void;
 }
 
-type DisplayType = 'Run' | 'Ride' | 'Hike' | 'Training';
-
-function toDisplayType(type: string): DisplayType {
-  if (type === 'Run') return 'Run';
-  if (type === 'Ride') return 'Ride';
-  if (type === 'Hike') return 'Hike';
-  return 'Training';
-}
-
 const TYPE_PALETTES: Record<string, string[]> = {
   Run: ['#fed7aa', '#fb923c', '#f97316', '#ea580c'],
   Ride: ['#bfdbfe', '#60a5fa', '#3b82f6', '#2563eb'],
   Hike: ['#bbf7d0', '#4ade80', '#22c55e', '#16a34a'],
-  Training: ['#fce7f3', '#f9a8d4', '#ec4899', '#db2777'],
+  Workout: ['#fce7f3', '#f9a8d4', '#ec4899', '#db2777'],
 };
 
 const LIGHT_TYPE_PALETTES: Record<string, string[]> = {
   Run: ['#cfe2ee', '#84b0cc', '#3580a8', '#0c4a6e'],
-  Ride: ['#d3e2ee', '#8ab0ca', '#467ea2', '#234f70'],
+  Ride: ['#f1d9cc', '#d99c7e', '#b4603c', '#7c3a1f'],
   Hike: ['#d6e5dc', '#94bba5', '#578e73', '#2e5c46'],
-  Training: ['#e3e1ea', '#b9b4cb', '#7d7599', '#4b4368'],
-};
-
-const TYPE_LABELS: Record<string, { zh: string; en: string }> = {
-  Run: { zh: '跑步', en: 'Run' },
-  Ride: { zh: '骑行', en: 'Ride' },
-  Hike: { zh: '徒步', en: 'Hike' },
-  Training: { zh: '训练', en: 'Training' },
-  WeightTraining: { zh: '力量训练', en: 'Weight Training' },
-  Workout: { zh: '综合训练', en: 'Workout' },
-  StairStepper: { zh: '楼梯机', en: 'Stair Stepper' },
-  WaterSport: { zh: '水上运动', en: 'Water Sport' },
+  Workout: ['#e3e1ea', '#b9b4cb', '#7d7599', '#4b4368'],
 };
 
 function emptyCellColor(dark: boolean): string {
@@ -145,7 +131,7 @@ function getColorAll(
   if (typeRatio === 0) return emptyCellColor(dark);
   const level = Math.ceil(Math.min(typeRatio, 1) * 4);
   const palettes = dark ? TYPE_PALETTES : LIGHT_TYPE_PALETTES;
-  const palette = palettes[displayType] ?? palettes.Training;
+  const palette = palettes[displayType] ?? palettes.Workout;
   return palette[level - 1] ?? palette[0];
 }
 
@@ -155,7 +141,7 @@ interface DayCell {
   rawDistanceKm: string;
   timeSecs: number;
   activities: Activity[];
-  domType: DisplayType;
+  domType: TypeGroup;
   typeRatio: number;
   titleText: string;
 }
@@ -165,7 +151,7 @@ interface BuiltYearGrid {
   grid: DayCell[][];
   max: number;
   monthPositions: { label: string; weekIdx: number }[];
-  presentTypes: Set<DisplayType>;
+  presentTypes: Set<TypeGroup>;
   dayLookup: Map<string, Activity[]>;
   stats: {
     count: number;
@@ -212,9 +198,9 @@ function buildYearGrid(
   const dayRawDist = new Float64Array(totalDays);
   const dayTime = new Float64Array(totalDays);
   const dayMaxActDist = new Float64Array(totalDays);
-  const dayDomType: (DisplayType | undefined)[] = new Array(totalDays);
+  const dayDomType: (TypeGroup | undefined)[] = new Array(totalDays);
   const dayActsArr: (Activity[] | undefined)[] = new Array(totalDays);
-  const presentTypes = new Set<DisplayType>();
+  const presentTypes = new Set<TypeGroup>();
 
   let totalDist = 0;
   let totalTime = 0;
@@ -236,7 +222,7 @@ function buildYearGrid(
     totalDist += dist;
     totalTime += secs;
 
-    const dt = toDisplayType(a.type);
+    const dt = toTypeGroup(a.type);
     presentTypes.add(dt);
 
     if (a.type === 'Run') {
@@ -269,11 +255,11 @@ function buildYearGrid(
   const avgPace = runTime > 0 && runDistance > 0 ? runDistance / runTime : 0;
 
   // Compute maxVal and per-type max in a single scan of 365 days
-  const typeMaxMap: Record<DisplayType, number> = {
+  const typeMaxMap: Record<TypeGroup, number> = {
     Run: 1,
     Ride: 1,
     Hike: 1,
-    Training: 1,
+    Workout: 1,
   };
   let maxVal = 1;
   for (let d = 0; d < totalDays; d++) {
@@ -281,7 +267,7 @@ function buildYearGrid(
     if (dd > maxVal) maxVal = dd;
     if (isAll && dayActsArr[d]) {
       const dom = dayDomType[d]!;
-      const val = dom === 'Training' ? dayTime[d] : dayRawDist[d];
+      const val = dom === 'Workout' ? dayTime[d] : dayRawDist[d];
       if (val > typeMaxMap[dom]) typeMaxMap[dom] = val;
     }
   }
@@ -309,14 +295,14 @@ function buildYearGrid(
       const acts = dayActsArr[doy] ?? EMPTY_ACTS;
       const dist = dayDist[doy];
       const timeSecs = dayTime[doy];
-      const domType: DisplayType = dayDomType[doy] ?? 'Training';
-      const typeValue = domType === 'Training' ? timeSecs : dayRawDist[doy];
+      const domType: TypeGroup = dayDomType[doy] ?? 'Workout';
+      const typeValue = domType === 'Workout' ? timeSecs : dayRawDist[doy];
       const typeRatio = acts.length > 0 ? typeValue / typeMaxMap[domType] : 0;
       const rawKm = (dayRawDist[doy] / 1000).toFixed(1);
       const titleText =
         acts.length === 0
           ? key
-          : domType === 'Training'
+          : domType === 'Workout'
             ? `${key}: ${Math.round(timeSecs / 60)}min`
             : `${key}: ${rawKm} km`;
 
@@ -467,15 +453,13 @@ export const ContributionHeatmap = memo(function ContributionHeatmap({
       ? ['', '一', '', '三', '', '五', '']
       : ['', 'M', '', 'W', '', 'F', ''];
 
-  const presentDisplayTypes = useMemo(() => {
+  const presentTypeGroups = useMemo(() => {
     if (!isAll) return [];
-    const merged = new Set<DisplayType>();
+    const merged = new Set<TypeGroup>();
     for (let i = 0; i < yearData.length; i++) {
       for (const tp of yearData[i].presentTypes) merged.add(tp);
     }
-    return (['Run', 'Ride', 'Hike', 'Training'] as const).filter((tp) =>
-      merged.has(tp)
-    );
+    return TYPE_GROUPS.filter((tp) => merged.has(tp));
   }, [yearData, isAll]);
 
   const heatmapTitle =
@@ -884,7 +868,7 @@ export const ContributionHeatmap = memo(function ContributionHeatmap({
       {/* Legend */}
       <div className="mt-3 flex flex-wrap items-center gap-3">
         {isAll ? (
-          presentDisplayTypes.map((tp) => (
+          presentTypeGroups.map((tp) => (
             <span
               key={tp}
               className="flex items-center gap-1.5 text-[11px] text-[var(--color-muted)]"

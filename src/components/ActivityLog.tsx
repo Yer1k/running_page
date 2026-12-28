@@ -7,6 +7,12 @@ import {
 } from '../core/activityIndex';
 import { useLocale } from '../hooks/useLocale';
 import { useIsNarrow } from '../core/hooks/useIsNarrow';
+import {
+  TYPE_GROUPS,
+  TYPE_ICONS,
+  TYPE_LABELS,
+  toTypeGroup,
+} from '@/core/activityTypes';
 
 interface ActivityLogProps {
   activities: Activity[];
@@ -23,37 +29,10 @@ const NARROW_PAGE_SIZE = 7;
 
 type DistanceFilter = 'all' | '10' | '20' | '40';
 
-// Types with a button of their own; the rest are grouped under "other"
-const MAIN_TYPES = ['Run', 'Workout', 'Ride', 'Walk', 'Hike'];
-const TYPE_FILTERS = ['all', ...MAIN_TYPES, 'other'];
+const TYPE_FILTERS = ['all', ...TYPE_GROUPS];
 
 const matchesType = (type: string, filter: string) =>
-  filter === 'all' ||
-  (filter === 'other' ? !MAIN_TYPES.includes(type) : type === filter);
-
-const TYPE_ICONS: Record<string, string> = {
-  Run: '🏃',
-  Walk: '🚶',
-  Workout: '🏋️',
-  Ride: '🚴',
-  Hike: '🥾',
-  Soccer: '⚽',
-  Swim: '🏊',
-  AlpineSki: '⛷️',
-  StandUpPaddleboarding: '🏄',
-};
-
-const TYPE_LABELS: Record<string, { zh: string; en: string }> = {
-  Run: { zh: '跑步', en: 'Run' },
-  Walk: { zh: '步行', en: 'Walk' },
-  Workout: { zh: '训练', en: 'Workout' },
-  Ride: { zh: '骑行', en: 'Ride' },
-  Hike: { zh: '徒步', en: 'Hike' },
-  Soccer: { zh: '足球', en: 'Soccer' },
-  Swim: { zh: '游泳', en: 'Swim' },
-  AlpineSki: { zh: '滑雪', en: 'Ski' },
-  StandUpPaddleboarding: { zh: '桨板', en: 'Paddleboard' },
-};
+  filter === 'all' || toTypeGroup(type) === filter;
 
 const MIN_DISTANCE_METERS: Record<DistanceFilter, number> = {
   all: 0,
@@ -106,7 +85,6 @@ export const ActivityLog = memo(function ActivityLog({
 
   const typeLabel = (value: string) => {
     if (value === 'all') return locale === 'zh' ? '全部类型' : 'All types';
-    if (value === 'other') return `📌 ${locale === 'zh' ? '其他' : 'Other'}`;
     return `${TYPE_ICONS[value]} ${TYPE_LABELS[value][locale]}`;
   };
 
@@ -164,7 +142,7 @@ export const ActivityLog = memo(function ActivityLog({
       <div
         role="group"
         aria-label={locale === 'zh' ? '类型筛选' : 'Type filter'}
-        className="mb-3 grid grid-cols-4 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2"
+        className="mb-3 grid grid-cols-5 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2"
       >
         {typeOptions.map(({ value, count }) => (
           <button

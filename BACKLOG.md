@@ -24,9 +24,8 @@ later sync can add them.
 
 ## Use Strava titles for Coros activities
 
-Activities synced from Coros have no title of their own, so the site shows a
-generic one. Where the same activity is on Strava, I would like to use its
-Strava title.
+Titles typed in Coros show on the site. Where an activity has none but is on
+Strava, I would like to use its Strava title.
 
 - Match by start time, as `run_page/coros_import.py` does for duplicates. IDs
   differ between Strava and Coros.

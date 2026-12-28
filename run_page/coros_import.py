@@ -152,7 +152,9 @@ def find_new_activities(data_dir=FIT_FOLDER, json_file=JSON_FILE):
     intervals = existing_intervals(history)
 
     new, skipped = [], 0
-    for track in track_loader.TrackLoader().load_tracks(data_dir, file_suffix="fit"):
+    for track in track_loader.TrackLoader(keep_short=True).load_tracks(
+        data_dir, file_suffix="fit"
+    ):
         end = track.start_time + track.moving_dict["elapsed_time"]
         if track.run_id in known_ids or is_duplicate(track.start_time, end, intervals):
             skipped += 1
@@ -174,6 +176,7 @@ def import_coros(dry_run=False, sql_file=SQL_FILE, json_file=JSON_FILE, titles=(
     generator = Generator(sql_file)
     # Stored routes are already trimmed
     generator.filter_on_export = False
+    generator.keep_short = True
     for activity in new:
         if not update_or_create_activity(generator.session, activity):
             raise RuntimeError(f"Could not add activity {activity.id}")

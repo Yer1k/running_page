@@ -1,9 +1,10 @@
 import { memo, useMemo, useState } from 'react';
 import type { Activity } from '../types';
-import { formatDistance } from '../hooks/useActivities';
+import { formatDistance, formatDuration } from '../hooks/useActivities';
 import {
   daysInMonth as getDaysInMonth,
   getActivityIndex,
+  getActivityMovingSeconds,
   parseDay,
   parseMonth,
   parseYear,
@@ -181,7 +182,7 @@ export const CalendarWidget = memo(function CalendarWidget({
               }}
             >
               <span>{number}</span>
-              {count > 0 && (
+              {count > 0 && km > 0 && (
                 <span className="text-[9px] leading-tight">
                   {km.toFixed(1)}k
                 </span>
@@ -205,10 +206,13 @@ export const CalendarWidget = memo(function CalendarWidget({
               onClick={() => onSelectActivity(activity)}
             >
               <span className="min-w-0 truncate">
-                {activity.start_date_local.slice(11, 16)} · {activity.name}
+                {activity.start_date_local.slice(11, 16)} ·{' '}
+                {activity.name || activity.type}
               </span>
               <span className="shrink-0 font-mono">
-                {(activity.distance / 1000).toFixed(1)} km
+                {activity.distance > 0
+                  ? `${(activity.distance / 1000).toFixed(1)} km`
+                  : formatDuration(getActivityMovingSeconds(activity))}
               </span>
             </button>
           ))}

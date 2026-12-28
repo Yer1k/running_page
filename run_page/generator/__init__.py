@@ -29,6 +29,8 @@ class Generator:
         self.only_run = False
         # trim routes on export, unless they were trimmed before saving
         self.filter_on_export = not IGNORE_BEFORE_SAVING
+        # also export activities with little or no distance
+        self.keep_short = False
 
     def set_strava_config(self, client_id, client_secret, refresh_token):
         self.client_id = client_id
@@ -132,7 +134,9 @@ class Generator:
 
     def load(self):
         # if sub_type is not in the db, just add an empty string to it
-        query = self.session.query(Activity).filter(Activity.distance > 0.1)
+        query = self.session.query(Activity)
+        if not self.keep_short:
+            query = query.filter(Activity.distance > 0.1)
         if self.only_run:
             query = query.filter(Activity.type == "Run")
 

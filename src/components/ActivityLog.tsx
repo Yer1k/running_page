@@ -246,23 +246,31 @@ export const ActivityLog = memo(function ActivityLog({
                     >
                       {TYPE_ICONS[a.type] ?? '📌'}
                     </span>
-                    <span className="activity-name">{a.name || t('run')}</span>
+                    <span className="activity-name">
+                      {a.name || (TYPE_LABELS[a.type]?.[locale] ?? a.type)}
+                    </span>
                   </td>
                   <td
                     className={`py-3 font-mono font-medium ${
                       isSelected ? 'text-[var(--color-accent)]' : ''
                     }`}
                   >
-                    {(a.distance / 1000).toFixed(1)}
-                    <span className="ml-1 text-xs font-normal text-[var(--color-muted)]">
-                      km
-                    </span>
+                    {a.distance > 0 ? (
+                      <>
+                        {(a.distance / 1000).toFixed(1)}
+                        <span className="ml-1 text-xs font-normal text-[var(--color-muted)]">
+                          km
+                        </span>
+                      </>
+                    ) : (
+                      '--'
+                    )}
                   </td>
                   <td className="py-3 text-[var(--color-muted)]">
                     {formatDuration(getActivityMovingSeconds(a))}
                   </td>
                   <td className="py-3 text-[var(--color-muted)]">
-                    {formatPace(a.average_speed)}
+                    {a.distance > 0 ? formatPace(a.average_speed) : '--'}
                   </td>
                   <td className="py-3 text-[var(--color-muted)]">
                     {a.average_heartrate

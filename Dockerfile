@@ -1,5 +1,5 @@
 
-FROM python:3.15-slim AS develop-py
+FROM python:3.12-slim AS develop-py
 WORKDIR /root/running_page
 COPY ./requirements.txt /root/running_page/requirements.txt
 RUN apt-get update \

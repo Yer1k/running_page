@@ -64,8 +64,10 @@ class TrackLoader:
         load_tracks: Load all data from GPX files
     """
 
-    def __init__(self):
-        self.min_length = 100
+    def __init__(self, keep_short=False):
+        # keep_short also loads tracks with little or no distance
+        self.keep_short = keep_short
+        self.min_length = 0 if keep_short else 100
         self.special_file_names = []
         self.year_range = YearRange()
         self.load_func_dict = {
@@ -118,7 +120,7 @@ class TrackLoader:
         filtered_tracks = []
         for t in tracks:
             file_name = t.file_names[0]
-            if int(t.length) == 0:
+            if int(t.length) == 0 and not self.keep_short:
                 log.info(f"{file_name}: skipping empty track")
             elif not t.start_time_local:
                 log.info(f"{file_name}: skipping track without start time")

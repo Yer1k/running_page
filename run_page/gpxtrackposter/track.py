@@ -108,12 +108,9 @@ class Track:
                 )
                 os.remove(file_name)
                 return
-            if (
-                messages.get("session_mesgs") is None
-                or messages.get("session_mesgs")[0].get("total_distance") is None
-            ):
+            if messages.get("session_mesgs") is None:
                 print(
-                    f"Session message or total distance is missing when loading FIT. for file {self.file_names[0]}, we just ignore this file and continue"
+                    f"Session message is missing when loading FIT. for file {self.file_names[0]}, we just ignore this file and continue"
                 )
                 return
             self._load_fit_data(messages)
@@ -374,7 +371,9 @@ class Track:
             (message["start_time"] + FIT_EPOCH_S + message["total_elapsed_time"]),
             tz=datetime.UTC,
         )
-        self.length = message["total_distance"]
+        # Strength, climbing and other indoor sessions have no distance
+        distance = message.get("total_distance") or 0
+        self.length = distance
         self.average_heartrate = message.get("avg_heart_rate", None)
         if message["sport"].lower() == "running":
             self.type = "Run"
@@ -384,7 +383,7 @@ class Track:
 
         self.elevation_gain = message.get("total_ascent", None)
         # moving_dict
-        self.moving_dict["distance"] = message["total_distance"]
+        self.moving_dict["distance"] = distance
         self.moving_dict["moving_time"] = datetime.timedelta(
             seconds=(
                 message["total_moving_time"]
@@ -398,7 +397,7 @@ class Track:
         self.moving_dict["average_speed"] = message.get(
             "enhanced_avg_speed"
         ) or message.get("avg_speed", 0)
-        for record in fit["record_mesgs"]:
+        for record in fit.get("record_mesgs", []):
             if "position_lat" in record and "position_long" in record:
                 lat = record["position_lat"] / SEMICIRCLE
                 lng = record["position_long"] / SEMICIRCLE

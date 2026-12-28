@@ -3,7 +3,7 @@ Add downloaded Coros FIT files to the existing activity history.
 
 A Coros activity is skipped when it is already there, matched by ID or by time
 (Strava and Coros use different IDs). The only change made to existing activities
-is filling an empty title with the one typed in Coros.
+is to their titles, from Coros and from the optional STRAVA_TITLES list.
 """
 
 import datetime
@@ -48,7 +48,7 @@ SAME_START = datetime.timedelta(minutes=2)
 # titles, so the site keeps making its own. A typed title ending the same way is
 # skipped too.
 DEFAULT_TITLE = re.compile(
-    r"(^|\s)(Run|Hike|Walk|Bike|Ride|Swim|Climb|Bouldering|Flatwater|Wakesurfing)$"
+    r"(^|\s)(Run|Hike|Walk|Bike|Ride|Swim|Climb|Bouldering|Flatwater|Wakesurfing|Cardio|Strength)$"
 )
 
 
@@ -57,23 +57,50 @@ def parse_start(value):
     return start if start.tzinfo else start.replace(tzinfo=datetime.UTC)
 
 
-def fill_titles(activities, titles):
-    """Fill empty titles from Coros (start time, title) pairs. Return the count."""
-    typed = []
-    for timestamp, title in titles:
-        title = (title or "").strip()
-        if timestamp and title and not DEFAULT_TITLE.search(title):
-            start = datetime.datetime.fromtimestamp(timestamp, datetime.UTC)
-            typed.append((start, title))
+# A default name that was filled in as a title before it was ignored
+WRONG_TITLE = "Gym Cardio"
+
+
+def timed_titles(titles):
+    """Turn (timestamp, title) pairs into (start time, title), dropping blanks."""
+    return [
+        (datetime.datetime.fromtimestamp(timestamp, datetime.UTC), title.strip())
+        for timestamp, title in titles
+        if timestamp and title and title.strip()
+    ]
+
+
+def title_at(start, titles):
+    if not titles:
+        return None
+    nearest, title = min(titles, key=lambda item: abs(item[0] - start))
+    return title if abs(nearest - start) <= SAME_START else None
+
+
+def fill_titles(activities, titles, strava_titles=()):
+    """
+    Fill empty titles from (timestamp, title) pairs. Return the count.
+
+    Strava titles come first, and also replace a title taken from Coros.
+    """
+    coros = [
+        item for item in timed_titles(titles) if not DEFAULT_TITLE.search(item[1])
+    ]
+    strava = timed_titles(strava_titles)
 
     filled = 0
     for activity in activities:
-        if activity.name or not typed:
-            continue
         start = parse_start(activity.start_date)
-        nearest, title = min(typed, key=lambda item: abs(item[0] - start))
-        if abs(nearest - start) <= SAME_START:
-            activity.name = title
+        if activity.name == WRONG_TITLE:
+            activity.name = ""
+        from_coros = title_at(start, coros)
+        title = title_at(start, strava)
+        if title and activity.name in ("", None, from_coros):
+            new = title
+        else:
+            new = activity.name or from_coros
+        if new and new != activity.name:
+            activity.name = new
             filled += 1
     return filled
 
@@ -152,8 +179,10 @@ def import_coros(dry_run=False, sql_file=SQL_FILE, json_file=JSON_FILE, titles=(
     for activity in new:
         if not update_or_create_activity(generator.session, activity):
             raise RuntimeError(f"Could not add activity {activity.id}")
-    filled = fill_titles(generator.session.query(Activity), titles)
-    print(f"Filled in {filled} titles from Coros")
+    # A JSON list of [timestamp, title], kept in a secret rather than in the repo
+    strava_titles = json.loads(os.getenv("STRAVA_TITLES") or "[]")
+    filled = fill_titles(generator.session.query(Activity), titles, strava_titles)
+    print(f"Filled in {filled} titles")
     generator.session.commit()
 
     # Lookups can fail during the sync, so retry any activity still without one

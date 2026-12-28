@@ -37,7 +37,9 @@ Strava, I would like to use its Strava title.
 
 ### Where this stands (2026-12-26)
 
-Paused. No titles have been filled or renamed yet.
+Titles for 2026 were backfilled on 2026-12-28 from the Strava website, through the
+`STRAVA_TITLES` secret. Older years still wait for the data export. The rest of
+this section is from 2026-12-26.
 
 **Built on branch `strava-titles`, not run against real data:**
 

@@ -77,5 +77,5 @@ never edit titles in Coros.
 
 ## Improve the mobile layout
 
-The site needs a better layout on phones, especially the classic theme
-(`?theme=classic`). The dashboard theme, now the default, needs a check too.
+Done (2026-12-27). Both themes were adjusted for narrow screens; see "What's
+different in this fork" in `README.md`.

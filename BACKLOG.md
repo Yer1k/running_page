@@ -22,60 +22,6 @@ Removing those filters is not enough on its own:
 As of 2026-12-26 there were 59 such activities in Coros. They stay there, so a
 later sync can add them.
 
-## Use Strava titles for Coros activities
-
-Titles typed in Coros show on the site. Where an activity has none but is on
-Strava, I would like to use its Strava title.
-
-- Match by start time, as `run_page/coros_import.py` does for duplicates. IDs
-  differ between Strava and Coros.
-- Only fill in empty titles. Keep the titles already in the history.
-- Titles could come from the Strava API or from `activities.csv` in a Strava
-  data export.
-- The titles must end up in the data the sync keeps (the GitHub cache), and
-  survive a rebuild after the cache is lost.
-
-### Where this stands (2026-12-26)
-
-Titles for 2026 were backfilled on 2026-12-28 from the Strava website, through the
-`STRAVA_TITLES` secret. Older years still wait for the data export. The rest of
-this section is from 2026-12-26.
-
-**Built on branch `strava-titles`, not run against real data:**
-
-- `run_page/strava_titles.py`: turns `activities.csv` into
-  `run_page/strava_titles.json`, which `run_page/coros_import.py` uses to fill
-  empty titles on each sync. Tested with a made-up export only.
-- `run_page/coros_titles.py`: renames Coros activities to their Strava titles,
-  using the unofficial `POST /activity/update`. Previews unless given
-  `--apply`. The request has never been sent from this repo.
-
-**Next, once the Strava data export (requested 2026-12-26) arrives:**
-
-1. Run `python run_page/strava_titles.py activities.csv`. Look through the JSON
-   before committing it: the repo is public, and the export may include titles
-   of private activities.
-2. Preview with `python run_page/coros_titles.py <account> activities.csv`, then
-   rename one with `--apply --limit 1`, check it in the Coros app, then run with
-   `--apply`.
-
-**Keeping titles in step later.** My routine: record on the Coros watch, Strava
-pulls it from Coros, then I edit the title and add photos in the Strava app. I
-never edit titles in Coros.
-
-- Titling in Coros first is not practical: Strava usually has the activity
-  before I can rename it, and later renames do not reliably carry over (from
-  forum reports, not tested).
-- Strava API in the daily sync: needs a Strava subscription, which I do not
-  have.
-- Periodic export and the two scripts above: free and official, but manual.
-- Not tried: read titles from the Strava website with a login cookie, as
-  `run_page/strava_web_sync.py` does, then update the site and Coros in the
-  daily sync. To check first: whether it works without a subscription, how long
-  the cookie lasts, storing it as a GitHub secret (it is effectively my Strava
-  login), and Strava's terms on automated access. Start with a local test that
-  only prints recent titles.
-
 ## Improve the mobile layout
 
 Done (2026-12-27). Both themes were adjusted for narrow screens; see "What's

@@ -96,6 +96,12 @@
   transition: scale 180ms ease;
 }
 
+.number[data-merged='true'] {
+  border-color: var(--accent);
+  background: var(--color-background);
+  color: var(--accent);
+}
+
 .stop[data-highlight='true'] .number {
   scale: 1.17;
 }

@@ -265,10 +265,6 @@ export const getActivityDataWithPolylines = (): Activity[] => {
   throw loadActivityPolylines();
 };
 
-export function useActivities(): Activity[] {
-  return getActivityData();
-}
-
 export function useFilteredActivities(
   activities: Activity[],
   filter: SportFilter,

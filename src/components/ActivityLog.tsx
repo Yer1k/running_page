@@ -23,12 +23,24 @@ const NARROW_PAGE_SIZE = 7;
 
 type DistanceFilter = 'all' | '10' | '20' | '40';
 
+// Types with a button of their own; the rest are grouped under "other"
+const MAIN_TYPES = ['Run', 'Workout', 'Ride', 'Walk', 'Hike'];
+const TYPE_FILTERS = ['all', ...MAIN_TYPES, 'other'];
+
+const matchesType = (type: string, filter: string) =>
+  filter === 'all' ||
+  (filter === 'other' ? !MAIN_TYPES.includes(type) : type === filter);
+
 const TYPE_ICONS: Record<string, string> = {
   Run: '🏃',
   Walk: '🚶',
   Workout: '🏋️',
   Ride: '🚴',
   Hike: '🥾',
+  Soccer: '⚽',
+  Swim: '🏊',
+  AlpineSki: '⛷️',
+  StandUpPaddleboarding: '🏄',
 };
 
 const TYPE_LABELS: Record<string, { zh: string; en: string }> = {
@@ -37,6 +49,10 @@ const TYPE_LABELS: Record<string, { zh: string; en: string }> = {
   Workout: { zh: '训练', en: 'Workout' },
   Ride: { zh: '骑行', en: 'Ride' },
   Hike: { zh: '徒步', en: 'Hike' },
+  Soccer: { zh: '足球', en: 'Soccer' },
+  Swim: { zh: '游泳', en: 'Swim' },
+  AlpineSki: { zh: '滑雪', en: 'Ski' },
+  StandUpPaddleboarding: { zh: '桨板', en: 'Paddleboard' },
 };
 
 const MIN_DISTANCE_METERS: Record<DistanceFilter, number> = {
@@ -59,12 +75,40 @@ export const ActivityLog = memo(function ActivityLog({
   const [page, setPage] = useState(0);
   const [distFilter, setDistFilter] = useState<DistanceFilter>('all');
 
-  const sorted = useMemo(() => {
+  const [typeFilter, setTypeFilter] = useState('all');
+
+  const byDistance = useMemo(() => {
     const base = getActivityIndex(activities).sortedDesc;
     const minMeters = MIN_DISTANCE_METERS[distFilter];
     if (minMeters === 0) return base;
     return base.filter((a) => a.distance >= minMeters);
   }, [activities, distFilter]);
+
+  const sorted = useMemo(
+    () =>
+      typeFilter === 'all'
+        ? byDistance
+        : byDistance.filter((a) => matchesType(a.type, typeFilter)),
+    [byDistance, typeFilter]
+  );
+
+  // Buttons for the types recorded in this year; counts follow the distance
+  const recordedTypes = getActivityIndex(activities).sortedTypes;
+  const typeOptions = TYPE_FILTERS.filter(
+    (value) =>
+      value === 'all' ||
+      value === typeFilter ||
+      recordedTypes.some((type) => matchesType(type, value))
+  ).map((value) => ({
+    value,
+    count: byDistance.filter((a) => matchesType(a.type, value)).length,
+  }));
+
+  const typeLabel = (value: string) => {
+    if (value === 'all') return locale === 'zh' ? '全部类型' : 'All types';
+    if (value === 'other') return `📌 ${locale === 'zh' ? '其他' : 'Other'}`;
+    return `${TYPE_ICONS[value]} ${TYPE_LABELS[value][locale]}`;
+  };
 
   const selectedId = selectedActivity?.run_id;
   const [previousSelection, setPreviousSelection] = useState(selectedId);
@@ -84,8 +128,12 @@ export const ActivityLog = memo(function ActivityLog({
         : -1;
     if (idx >= 0) {
       setPage(Math.floor(idx / pageSize));
-    } else if (selectedId != null && distFilter !== 'all') {
+    } else if (
+      selectedId != null &&
+      (distFilter !== 'all' || typeFilter !== 'all')
+    ) {
       setDistFilter('all');
+      setTypeFilter('all');
     } else {
       setPage(
         Math.min(page, Math.max(0, Math.ceil(sorted.length / pageSize) - 1))
@@ -112,6 +160,30 @@ export const ActivityLog = memo(function ActivityLog({
         </span>
       </div>
 
+      {/* Type pills */}
+      <div
+        role="group"
+        aria-label={locale === 'zh' ? '类型筛选' : 'Type filter'}
+        className="mb-3 grid grid-cols-4 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2"
+      >
+        {typeOptions.map(({ value, count }) => (
+          <button
+            type="button"
+            key={value}
+            aria-pressed={typeFilter === value}
+            onClick={() => {
+              onSelectActivity?.(null);
+              setTypeFilter(value);
+              setPage(0);
+            }}
+            className={`rounded-xl px-0.5 py-1 text-xs leading-tight font-medium sm:rounded-full sm:px-3 ${typeFilter === value ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)]' : 'bg-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-text)]'}`}
+          >
+            {typeLabel(value)}{' '}
+            <span className="block font-mono sm:inline">{count}</span>
+          </button>
+        ))}
+      </div>
+
       {/* Filters: distance pills + year dropdown on one row */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div
@@ -121,7 +193,7 @@ export const ActivityLog = memo(function ActivityLog({
         >
           {(
             [
-              ['all', t('all')],
+              ['all', locale === 'zh' ? '不限距离' : 'Any distance'],
               ['10', '10km+'],
               ['20', '20km+'],
               ['40', '40km+'],

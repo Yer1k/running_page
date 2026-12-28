@@ -4,7 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Fork customizations: read before changing anything
 
-This repo is a customized fork. Before building a feature or bringing in upstream changes, read "What's different in this fork" in `README.md`. Do not overwrite or remove the custom features or personal configuration listed there. Update that section when you add or remove a customization.
+This repo is a customized fork. Before building a feature or bringing in upstream changes, read "What's different in this fork" in `README.md`. Do not overwrite or remove the custom features or personal configuration listed there.
+
+**Every time you add something that differs from upstream, document it** in that section, in the same change: a new feature, a changed behavior or a personal setting, however small. Update or remove its entry when the difference changes or goes away.
 
 ## Project Overview
 

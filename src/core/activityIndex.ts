@@ -219,7 +219,7 @@ export interface ActivityIndex {
   // Streak precomputations (independent of `now` for longest streaks)
   sortedUniqueEpochDaysDesc: Int32Array;
   longestDayStreak: number;
-  weekKeySet: Set<string>;
+  weekIndexSet: Set<number>;
   longestWeekStreak: number;
 }
 
@@ -240,12 +240,10 @@ const PB_BUCKETS = [
 ];
 
 /** Exact match to StatsCards' getWeekNumber(d) using integer math. */
-export function simpleWeekKeyFromYMD(y: number, m0: number, d: number): string {
-  const jan1Epoch = civilToEpochDay(y, 0, 1);
-  const jan1Dow = weekdayFromEpochDay(jan1Epoch);
-  const doy = dayOfYear(y, m0, d);
-  const weekNum = Math.floor((doy + jan1Dow) / 7);
-  return `${y}-${weekNum}`;
+/** Consecutive number of the Monday–Sunday week containing an epoch day. */
+export function weekIndexFromEpochDay(epochDay: number): number {
+  // Epoch day 0 (1970-01-01) was a Thursday, so +3 moves the boundary to Monday
+  return Math.floor((epochDay + 3) / 7);
 }
 
 export function getActivityIndex(activities: Activity[]): ActivityIndex {
@@ -270,7 +268,7 @@ export function getActivityIndex(activities: Activity[]): ActivityIndex {
   const countries = new Set<string>();
   const availableTypes = new Set<string>();
   const uniqueDayNums = new Set<number>();
-  const weekKeySet = new Set<string>();
+  const weekIndexSet = new Set<number>();
 
   let minYear = Infinity;
   let maxYear = -Infinity;
@@ -317,7 +315,7 @@ export function getActivityIndex(activities: Activity[]): ActivityIndex {
     }
 
     uniqueDayNums.add(ed);
-    weekKeySet.add(simpleWeekKeyFromYMD(y, m0, d));
+    weekIndexSet.add(weekIndexFromEpochDay(ed));
 
     // byYear
     let yrList = byYear.get(y);
@@ -444,37 +442,14 @@ export function getActivityIndex(activities: Activity[]): ActivityIndex {
     }
   }
 
-  // Longest week streak using pure epoch-day +7 stepping (zero Date objects)
+  // Longest streak of consecutive Monday–Sunday weeks
   let longestWeekStreak = 0;
-  if (n > 0) {
-    let cur = 0;
-    for (let ed = minEpochDay; ed <= maxEpochDay; ed += 7) {
-      // Convert epochDay back to (y, m0, d) with Hinnant's civil_from_days
-      const z = ed + 719468;
-      const era = Math.floor(z / 146097);
-      const doe = z - era * 146097;
-      const yoe = Math.floor(
-        (doe -
-          Math.floor(doe / 1460) +
-          Math.floor(doe / 36524) -
-          Math.floor(doe / 146096)) /
-          365
-      );
-      const yr0 = yoe + era * 400;
-      const doy0 =
-        doe - (365 * yoe + Math.floor(yoe / 4) - Math.floor(yoe / 100));
-      const mp = Math.floor((5 * doy0 + 2) / 153);
-      const day = doy0 - Math.floor((153 * mp + 2) / 5) + 1;
-      const month0 = mp + (mp < 10 ? 3 : -9) - 1;
-      const year = yr0 + (month0 <= 1 ? 1 : 0);
-
-      if (weekKeySet.has(simpleWeekKeyFromYMD(year, month0, day))) {
-        cur++;
-        if (cur > longestWeekStreak) longestWeekStreak = cur;
-      } else {
-        cur = 0;
-      }
-    }
+  let weekRun = 0;
+  let prevWeek = -Infinity;
+  for (const week of Array.from(weekIndexSet).sort((a, b) => a - b)) {
+    weekRun = week === prevWeek + 1 ? weekRun + 1 : 1;
+    prevWeek = week;
+    if (weekRun > longestWeekStreak) longestWeekStreak = weekRun;
   }
 
   const personalBests: PersonalBestEntry[] = PB_BUCKETS.map((b, i) => ({
@@ -533,7 +508,7 @@ export function getActivityIndex(activities: Activity[]): ActivityIndex {
     profileByFilter,
     sortedUniqueEpochDaysDesc: uniqueDaysArr,
     longestDayStreak,
-    weekKeySet,
+    weekIndexSet,
     longestWeekStreak,
   };
 

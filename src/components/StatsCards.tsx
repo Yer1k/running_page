@@ -5,7 +5,7 @@ import {
   civilToEpochDay,
   dayOfYear as getDayOfYear,
   getActivityIndex,
-  simpleWeekKeyFromYMD,
+  weekIndexFromEpochDay,
 } from '../core/activityIndex';
 import { useLocale } from '../hooks/useLocale';
 import { useTheme } from '../hooks/useTheme';
@@ -175,43 +175,14 @@ export const StatsCards = memo(function StatsCards({
       }
     }
 
-    // 4. O(streak) current week streak from pre-indexed weekKeySet
-    const weekSet = actIdx.weekKeySet;
+    // 4. O(streak) current week streak; an empty current week doesn't break it
+    const weekSet = actIdx.weekIndexSet;
+    let week = weekIndexFromEpochDay(nowEpochDay);
+    if (!weekSet.has(week)) week--;
     let currentWeekStreak = 0;
-    const countBackWeeks = (startDate: Date) => {
-      const seen = new Set<string>();
-      let d = startDate;
-      while (true) {
-        const key = simpleWeekKeyFromYMD(
-          d.getFullYear(),
-          d.getMonth(),
-          d.getDate()
-        );
-        if (weekSet.has(key) && !seen.has(key)) {
-          seen.add(key);
-          currentWeekStreak++;
-          d = new Date(d.getTime() - 7 * 86400000);
-        } else {
-          break;
-        }
-      }
-    };
-    const currWeekKey = simpleWeekKeyFromYMD(nowY, nowM0, nowD);
-    if (weekSet.has(currWeekKey)) {
-      countBackWeeks(now);
-    } else {
-      const prevWeek = new Date(now.getTime() - 7 * 86400000);
-      if (
-        weekSet.has(
-          simpleWeekKeyFromYMD(
-            prevWeek.getFullYear(),
-            prevWeek.getMonth(),
-            prevWeek.getDate()
-          )
-        )
-      ) {
-        countBackWeeks(prevWeek);
-      }
+    while (weekSet.has(week)) {
+      currentWeekStreak++;
+      week--;
     }
 
     const visualWeekStartMs = now.getTime() - todayIdx * 86400000;

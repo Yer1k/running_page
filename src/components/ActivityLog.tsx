@@ -6,6 +6,7 @@ import {
   getActivityMovingSeconds,
 } from '../core/activityIndex';
 import { useLocale } from '../hooks/useLocale';
+import { useIsNarrow } from '../core/hooks/useIsNarrow';
 
 interface ActivityLogProps {
   activities: Activity[];
@@ -18,6 +19,7 @@ interface ActivityLogProps {
 }
 
 const PAGE_SIZE = 16;
+const NARROW_PAGE_SIZE = 7;
 
 type DistanceFilter = 'all' | '10' | '20' | '40';
 
@@ -53,6 +55,7 @@ export const ActivityLog = memo(function ActivityLog({
   onSelectActivity,
 }: ActivityLogProps) {
   const { t, locale } = useLocale();
+  const pageSize = useIsNarrow() ? NARROW_PAGE_SIZE : PAGE_SIZE;
   const [page, setPage] = useState(0);
   const [distFilter, setDistFilter] = useState<DistanceFilter>('all');
 
@@ -66,7 +69,13 @@ export const ActivityLog = memo(function ActivityLog({
   const selectedId = selectedActivity?.run_id;
   const [previousSelection, setPreviousSelection] = useState(selectedId);
   const [previousSorted, setPreviousSorted] = useState(sorted);
-  if (previousSelection !== selectedId || previousSorted !== sorted) {
+  const [previousPageSize, setPreviousPageSize] = useState(pageSize);
+  if (
+    previousSelection !== selectedId ||
+    previousSorted !== sorted ||
+    previousPageSize !== pageSize
+  ) {
+    setPreviousPageSize(pageSize);
     setPreviousSelection(selectedId);
     setPreviousSorted(sorted);
     const idx =
@@ -74,18 +83,18 @@ export const ActivityLog = memo(function ActivityLog({
         ? sorted.findIndex((a) => a.run_id === selectedId)
         : -1;
     if (idx >= 0) {
-      setPage(Math.floor(idx / PAGE_SIZE));
+      setPage(Math.floor(idx / pageSize));
     } else if (selectedId != null && distFilter !== 'all') {
       setDistFilter('all');
     } else {
       setPage(
-        Math.min(page, Math.max(0, Math.ceil(sorted.length / PAGE_SIZE) - 1))
+        Math.min(page, Math.max(0, Math.ceil(sorted.length / pageSize) - 1))
       );
     }
   }
 
-  const totalPages = Math.ceil(sorted.length / PAGE_SIZE);
-  const pageData = sorted.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const totalPages = Math.ceil(sorted.length / pageSize);
+  const pageData = sorted.slice(page * pageSize, (page + 1) * pageSize);
 
   return (
     <div
@@ -97,8 +106,8 @@ export const ActivityLog = memo(function ActivityLog({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-bold">{t('activityLog')}</h2>
         <span className="text-sm text-[var(--color-muted)]">
-          {t('showing')} {sorted.length ? page * PAGE_SIZE + 1 : 0}-
-          {Math.min((page + 1) * PAGE_SIZE, sorted.length)} {t('of')}{' '}
+          {t('showing')} {sorted.length ? page * pageSize + 1 : 0}-
+          {Math.min((page + 1) * pageSize, sorted.length)} {t('of')}{' '}
           {sorted.length}
         </span>
       </div>
@@ -173,7 +182,9 @@ export const ActivityLog = memo(function ActivityLog({
           <thead>
             <tr className="border-b border-[var(--color-border)] text-left text-[var(--color-muted)]">
               <th className="pb-3 font-medium">{t('date')}</th>
-              <th className="pb-3 font-medium">{t('type')}</th>
+              <th className="activity-type-column pb-3 font-medium">
+                {t('type')}
+              </th>
               <th className="pb-3 font-medium">{t('name')}</th>
               <th className="pb-3 font-medium">{t('distance')}</th>
               <th className="pb-3 font-medium">{t('duration')}</th>
@@ -215,15 +226,28 @@ export const ActivityLog = memo(function ActivityLog({
                   }`}
                 >
                   <td className="py-3 text-[var(--color-muted)]">
-                    {a.start_date_local.slice(0, 16).replace('T', ' ')}
+                    {a.start_date_local.slice(0, 10)}
+                    <span className="activity-time">
+                      {' '}
+                      {a.start_date_local.slice(11, 16)}
+                    </span>
                   </td>
-                  <td className="py-3">
+                  <td className="activity-type-column py-3">
                     <span className="text-[var(--color-muted)]">
                       {TYPE_ICONS[a.type] ?? '📌'}{' '}
                       {TYPE_LABELS[a.type]?.[locale] ?? a.type}
                     </span>
                   </td>
-                  <td className="py-3">{a.name || t('run')}</td>
+                  <td className="py-3">
+                    <span
+                      className="activity-type-icon mr-1"
+                      role="img"
+                      aria-label={TYPE_LABELS[a.type]?.[locale] ?? a.type}
+                    >
+                      {TYPE_ICONS[a.type] ?? '📌'}
+                    </span>
+                    <span className="activity-name">{a.name || t('run')}</span>
+                  </td>
                   <td
                     className={`py-3 font-mono font-medium ${
                       isSelected ? 'text-[var(--color-accent)]' : ''

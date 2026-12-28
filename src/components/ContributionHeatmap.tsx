@@ -2,6 +2,7 @@ import {
   memo,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -383,6 +384,32 @@ export const ContributionHeatmap = memo(function ContributionHeatmap({
     return () => observer.disconnect();
   }, []);
 
+  // On narrow screens the card scrolls sideways. Open the current year at this
+  // week instead of January; other years start at the beginning.
+  useLayoutEffect(() => {
+    const card = captureRef.current;
+    if (!card || !gridWidth) return;
+    const now = new Date();
+    if (selectedYear !== now.getFullYear()) {
+      card.scrollLeft = 0;
+      return;
+    }
+    const start = new Date(now.getFullYear(), 0, 1);
+    const day = Math.round(
+      (new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() -
+        start.getTime()) /
+        86400000
+    );
+    const week = Math.floor((day + start.getDay()) / 7);
+    const { cellSize } = getHeatmapGridMetrics(
+      gridWidth,
+      Math.ceil((day + start.getDay() + 1) / 7)
+    );
+    const weekEnd =
+      HEATMAP_LABEL_OFFSET + week * (cellSize + HEATMAP_GAP) + cellSize;
+    card.scrollLeft = Math.max(0, weekEnd - gridWidth);
+  }, [gridWidth, selectedYear]);
+
   if (previousDefaultYear !== defaultYear) {
     setPreviousDefaultYear(defaultYear);
     setSelectedYear(defaultYear);
@@ -678,7 +705,11 @@ export const ContributionHeatmap = memo(function ContributionHeatmap({
       </p>
 
       {/* Year grid(s) with single delegated click handler */}
-      <div ref={gridWrapRef} className="w-full" onClick={handleGridClick}>
+      <div
+        ref={gridWrapRef}
+        className="heatmap-grid w-full"
+        onClick={handleGridClick}
+      >
         <div
           className={
             selectedYear === 'all' ? 'heatmap-all-years space-y-8' : 'space-y-6'

@@ -565,71 +565,76 @@ const Index = () => {
       <Helmet>
         <html lang="en" />
       </Helmet>
-      <div className="w-full lg:w-1/3">
-        <h1 className="my-12 mt-6 text-5xl font-extrabold italic">
-          <Link to="/">{siteTitle}</Link>
-        </h1>
-        {(viewState.zoom ?? 0) <= 3 && ENABLE_LOCATION_FEATURES ? (
-          <LocationStat
-            changeYear={changeYear}
-            changeCity={changeCity}
-            changeTitle={changeTitle}
-          />
-        ) : (
-          <YearsStat year={year} onClick={changeYear} />
-        )}
-      </div>
-      <div className="w-full lg:w-2/3" id="map-container">
-        {fallbackActivity && (
-          <p role="status" className="p-2 text-sm">
-            {IS_CHINESE
-              ? `此活动没有可用的 GPS 轨迹，现显示之前最近一次有轨迹的活动：${fallbackActivity.name}（${fallbackActivity.start_date_local}）。`
-              : `This activity has no usable GPS route. Showing the most recent earlier mapped activity: ${fallbackActivity.name} (${fallbackActivity.start_date_local}).`}
-          </p>
-        )}
-        <RunMap
-          title={title}
-          viewState={viewState}
-          geoData={animatedGeoData}
-          overviewClusters={overviewClusters}
-          tour={tour}
-          onSelectTourStop={handleSelectTourStop}
-          onBackToTourOverview={handleBackToTourOverview}
-          setViewState={setViewState}
-          changeYear={changeYear}
-          thisYear={
-            currentFilter.func === filterYearRuns ? currentFilter.item : ''
-          }
-          animationTrigger={animationTrigger}
-        />
-        {year === 'Total' ? (
-          <SVGStat onGridClick={handleSvgGridClick} />
-        ) : (
-          <>
-            {currentFilter.func !== filterYearRuns && (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--color-hr)] px-3 py-2 text-sm">
-                <span>
-                  {IS_CHINESE
-                    ? `当前筛选：${currentFilter.item}`
-                    : `Filtered by ${translateCityName(currentFilter.item)}`}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => changeYear('Total')}
-                  className="cursor-pointer rounded border border-[var(--color-primary)] bg-transparent px-3 py-1 text-[var(--color-primary)]"
-                >
-                  {IS_CHINESE ? '清除筛选，查看全部' : 'Clear filter'}
-                </button>
-              </div>
+      <div className="flex w-full flex-col lg:flex-row">
+        {/* Narrow screens dissolve this column so the map can sit above the stats */}
+        <div className="contents lg:block lg:w-1/3">
+          <h1 className="order-1 mt-2 mb-4 text-5xl font-extrabold italic lg:mt-6 lg:mb-12">
+            <Link to="/">{siteTitle}</Link>
+          </h1>
+          <div className="order-3 mt-8 lg:mt-0">
+            {(viewState.zoom ?? 0) <= 3 && ENABLE_LOCATION_FEATURES ? (
+              <LocationStat
+                changeYear={changeYear}
+                changeCity={changeCity}
+                changeTitle={changeTitle}
+              />
+            ) : (
+              <YearsStat year={year} onClick={changeYear} />
             )}
-            <RunTable
-              runs={runs}
-              locateActivity={locateActivity}
-              runIndex={runIndex}
-              setRunIndex={setRunIndex}
-            />
-          </>
-        )}
+          </div>
+        </div>
+        <div className="order-2 w-full lg:w-2/3" id="map-container">
+          {fallbackActivity && (
+            <p role="status" className="p-2 text-sm">
+              {IS_CHINESE
+                ? `此活动没有可用的 GPS 轨迹，现显示之前最近一次有轨迹的活动：${fallbackActivity.name}（${fallbackActivity.start_date_local}）。`
+                : `This activity has no usable GPS route. Showing the most recent earlier mapped activity: ${fallbackActivity.name} (${fallbackActivity.start_date_local}).`}
+            </p>
+          )}
+          <RunMap
+            title={title}
+            viewState={viewState}
+            geoData={animatedGeoData}
+            overviewClusters={overviewClusters}
+            tour={tour}
+            onSelectTourStop={handleSelectTourStop}
+            onBackToTourOverview={handleBackToTourOverview}
+            setViewState={setViewState}
+            changeYear={changeYear}
+            thisYear={
+              currentFilter.func === filterYearRuns ? currentFilter.item : ''
+            }
+            animationTrigger={animationTrigger}
+          />
+          {year === 'Total' ? (
+            <SVGStat onGridClick={handleSvgGridClick} />
+          ) : (
+            <>
+              {currentFilter.func !== filterYearRuns && (
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--color-hr)] px-3 py-2 text-sm">
+                  <span>
+                    {IS_CHINESE
+                      ? `当前筛选：${currentFilter.item}`
+                      : `Filtered by ${translateCityName(currentFilter.item)}`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => changeYear('Total')}
+                    className="cursor-pointer rounded border border-[var(--color-primary)] bg-transparent px-3 py-1 text-[var(--color-primary)]"
+                  >
+                    {IS_CHINESE ? '清除筛选，查看全部' : 'Clear filter'}
+                  </button>
+                </div>
+              )}
+              <RunTable
+                runs={runs}
+                locateActivity={locateActivity}
+                runIndex={runIndex}
+                setRunIndex={setRunIndex}
+              />
+            </>
+          )}
+        </div>
       </div>
       {/* Enable Audiences in Vercel Analytics: https://vercel.com/docs/concepts/analytics/audiences/quickstart */}
       {import.meta.env.VERCEL && <Analytics />}

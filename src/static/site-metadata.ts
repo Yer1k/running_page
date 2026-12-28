@@ -15,7 +15,7 @@ const getBasePath = () => {
 };
 
 const data: ISiteMetadataResult = {
-  siteTitle: "Dingkun's Activity Page",
+  siteTitle: "Dingkun's Activity Notebook",
   siteUrl: 'https://running.yer1k.com/',
   logo: 'https://yer1k.gitlab.io/website/images/avatar.png',
   description: 'Personal site and blog',

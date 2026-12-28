@@ -83,9 +83,7 @@ def fill_titles(activities, titles, strava_titles=()):
 
     Strava titles come first, and also replace a title taken from Coros.
     """
-    coros = [
-        item for item in timed_titles(titles) if not DEFAULT_TITLE.search(item[1])
-    ]
+    coros = [item for item in timed_titles(titles) if not DEFAULT_TITLE.search(item[1])]
     strava = timed_titles(strava_titles)
 
     filled = 0

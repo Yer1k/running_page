@@ -146,6 +146,35 @@ body {
 .dashboard .activity-log-card {
   container-type: inline-size;
 }
+/* Only the grid moves when the heatmap card scrolls sideways */
+.dashboard .heatmap-card > :not(.heatmap-grid) {
+  position: sticky;
+  left: 0;
+}
+.activity-type-icon {
+  display: none;
+}
+@container (max-width: 640px) {
+  /* Date, name and distance fit without swiping; the type becomes an icon */
+  .dashboard .activity-log-card table {
+    min-width: 100%;
+    white-space: nowrap;
+  }
+  .activity-type-column,
+  .activity-time {
+    display: none;
+  }
+  .activity-type-icon {
+    display: inline;
+  }
+  .activity-name {
+    display: inline-block;
+    max-width: 8.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: bottom;
+  }
+}
 .heatmap-scroll-hint,
 .table-scroll-hint {
   display: none;

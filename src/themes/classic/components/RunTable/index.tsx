@@ -12,9 +12,10 @@ import {
   Activity,
   RunIds,
 } from '../../utils/utils';
-import { SHOW_ELEVATION_GAIN } from '../../utils/const';
+import { IS_CHINESE, SHOW_ELEVATION_GAIN } from '../../utils/const';
 import { DIST_UNIT } from '../../utils/utils';
 
+import { useIsNarrow } from '@core/hooks/useIsNarrow';
 import RunRow from './RunRow';
 import styles from './style.module.css';
 
@@ -33,6 +34,9 @@ interface SortState {
   key: string;
 }
 
+// Narrow screens list only the first rows, so the stats below stay reachable
+const NARROW_ROW_LIMIT = 7;
+
 const RunTable = ({
   runs,
   locateActivity,
@@ -40,6 +44,9 @@ const RunTable = ({
   setRunIndex,
 }: IRunTableProperties) => {
   const [sortState, setSortState] = useState<SortState | null>(null);
+  // Remembers which list was expanded, so a new filter starts collapsed
+  const [expandedRuns, setExpandedRuns] = useState<Activity[] | null>(null);
+  const isNarrow = useIsNarrow();
   const runIndexRef = useRef(runIndex);
   useEffect(() => {
     runIndexRef.current = runIndex;
@@ -92,6 +99,13 @@ const RunTable = ({
 
     return runs.slice().sort(sortFunction);
   }, [getSortFunction, runs, sortState]);
+
+  const canCollapse = isNarrow && displayedRuns.length > NARROW_ROW_LIMIT;
+  const isExpanded = expandedRuns === runs;
+  const visibleRuns =
+    canCollapse && !isExpanded
+      ? displayedRuns.slice(0, NARROW_ROW_LIMIT)
+      : displayedRuns;
 
   const runIndexById = useMemo(
     () => new Map(runs.map((run, index) => [run.run_id, index])),
@@ -159,7 +173,7 @@ const RunTable = ({
           </tr>
         </thead>
         <tbody>
-          {displayedRuns.map((run) => {
+          {visibleRuns.map((run) => {
             const sourceIndex = runIndexById.get(run.run_id) ?? -1;
             return (
               <RunRow
@@ -173,6 +187,22 @@ const RunTable = ({
           })}
         </tbody>
       </table>
+      {canCollapse && (
+        <button
+          type="button"
+          aria-expanded={isExpanded}
+          onClick={() => setExpandedRuns(isExpanded ? null : runs)}
+          className={styles.expandButton}
+        >
+          {isExpanded
+            ? IS_CHINESE
+              ? '收起'
+              : 'Show less'
+            : IS_CHINESE
+              ? `显示全部 ${displayedRuns.length} 次活动`
+              : `Show all ${displayedRuns.length} activities`}
+        </button>
+      )}
     </div>
   );
 };

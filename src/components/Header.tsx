@@ -56,7 +56,7 @@ export function Header({ dark, toggleTheme, page, onNavigate }: HeaderProps) {
         </button>
 
         {/* Right nav */}
-        <div className="flex flex-wrap items-center gap-3 sm:gap-6">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-6">
           {navItems.map((item) => (
             <button
               aria-current={item.page === page ? 'page' : undefined}

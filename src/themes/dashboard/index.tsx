@@ -105,7 +105,6 @@ function Dashboard() {
   const [currentYear] = useState(() => new Date().getFullYear());
   const years = useMemo(() => getAvailableYears(activities), [activities]);
   const filtered = useFilteredActivities(activities, filter, year);
-  const heatmapYear = year ?? years[0] ?? currentYear;
 
   const stateFiltered = useMemo(() => {
     if (!selectedState) return filtered;
@@ -203,7 +202,8 @@ function Dashboard() {
                 />
                 <ContributionHeatmap
                   activities={activities}
-                  year={heatmapYear}
+                  year={year}
+                  setYear={handleSetYear}
                   filter={filter}
                   onSelectActivity={selectActivity}
                 />

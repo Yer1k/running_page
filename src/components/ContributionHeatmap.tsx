@@ -72,7 +72,9 @@ const EMPTY_ACTS: Activity[] = [];
 
 interface HeatmapProps {
   activities: Activity[];
-  year: number;
+  // The page's year, shared with the activity log; null means all years
+  year: number | null;
+  setYear: (y: number | null) => void;
   filter: SportFilter;
   onSelectActivity?: (a: Activity | null) => void;
 }
@@ -351,16 +353,21 @@ function buildYearGrid(
 
 export const ContributionHeatmap = memo(function ContributionHeatmap({
   activities,
-  year: defaultYear,
+  year,
+  setYear,
   filter,
   onSelectActivity,
 }: HeatmapProps) {
   const { t, locale } = useLocale();
   const { dark } = useTheme();
   const allYears = useMemo(() => getAvailableYears(activities), [activities]);
-  const [selectedYear, setSelectedYear] = useState<number | 'all'>(defaultYear);
-  const [lastSpecificYear, setLastSpecificYear] = useState<number>(defaultYear);
-  const [previousDefaultYear, setPreviousDefaultYear] = useState(defaultYear);
+  // Before a year is picked, open on the latest one rather than every year
+  const [initialYear] = useState(
+    () => year ?? allYears[0] ?? new Date().getFullYear()
+  );
+  const [selectedYear, setSelectedYear] = useState<number | 'all'>(initialYear);
+  const [lastSpecificYear, setLastSpecificYear] = useState<number>(initialYear);
+  const [previousYear, setPreviousYear] = useState(year);
   const [yearWindowEnd, setYearWindowEnd] = useState(
     Math.min(MAX_VISIBLE_YEARS - 1, allYears.length - 1)
   );
@@ -411,18 +418,20 @@ export const ContributionHeatmap = memo(function ContributionHeatmap({
     card.scrollLeft = Math.max(0, weekEnd - gridWidth);
   }, [gridWidth, selectedYear]);
 
-  if (previousDefaultYear !== defaultYear) {
-    setPreviousDefaultYear(defaultYear);
-    setSelectedYear(defaultYear);
-    setLastSpecificYear(defaultYear);
+  if (previousYear !== year) {
+    setPreviousYear(year);
+    setSelectedYear(year ?? 'all');
     setDayActivities([]);
     setExportUrl('');
     setExportMessage('');
-    const index = allYears.indexOf(defaultYear);
-    if (index >= 0)
-      setYearWindowEnd(
-        Math.min(allYears.length - 1, Math.max(MAX_VISIBLE_YEARS - 1, index))
-      );
+    if (year !== null) {
+      setLastSpecificYear(year);
+      const index = allYears.indexOf(year);
+      if (index >= 0)
+        setYearWindowEnd(
+          Math.min(allYears.length - 1, Math.max(MAX_VISIBLE_YEARS - 1, index))
+        );
+    }
   }
 
   const isAll = filter === 'all';
@@ -480,6 +489,7 @@ export const ContributionHeatmap = memo(function ContributionHeatmap({
     setExportUrl('');
     setExportMessage('');
     setSelectedYear(yr);
+    setYear(yr === 'all' ? null : yr);
     setDayActivities([]);
     if (typeof yr === 'number') {
       setLastSpecificYear(yr);
@@ -504,7 +514,7 @@ export const ContributionHeatmap = memo(function ContributionHeatmap({
     }
     const target = allYears.includes(lastSpecificYear)
       ? lastSpecificYear
-      : (allYears[0] ?? defaultYear);
+      : (allYears[0] ?? initialYear);
     handleSelectYear(target);
   };
 

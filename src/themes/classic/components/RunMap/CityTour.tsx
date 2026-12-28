@@ -8,10 +8,10 @@ import {
 import { Marker, useMap, type MapRef } from 'react-map-gl/maplibre';
 import { LngLatBounds } from 'maplibre-gl';
 import { IS_CHINESE } from '../../utils/const';
-import { projectTour, type Tour } from './tourLayout';
+import { formatKm, projectTour, type Tour } from './tourLayout';
 import styles from './tour.module.css';
 
-function overviewCamera(map: MapRef, stops: Tour['stops']) {
+function stopsCamera(map: MapRef, stops: Tour['stops'], maxZoom: number) {
   const bounds = new LngLatBounds();
   for (const stop of stops) bounds.extend(stop.center);
   const compact = map.getContainer().clientWidth < 540;
@@ -19,7 +19,7 @@ function overviewCamera(map: MapRef, stops: Tour['stops']) {
     padding: compact
       ? { left: 40, right: 60, top: 78, bottom: 86 }
       : { left: 75, right: 90, top: 95, bottom: 106 },
-    maxZoom: 10.5,
+    maxZoom,
   });
 }
 
@@ -48,7 +48,7 @@ function useTourFrame(
           center: [view.longitude!, view.latitude!] as [number, number],
           zoom: view.zoom!,
         }
-      : overviewCamera(map, stops);
+      : stopsCamera(map, stops, 10.5);
     if (target?.zoom == null) return;
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let play = tour.play && !motion.matches;
@@ -118,6 +118,7 @@ const CityTour = ({ tour, onSelect, onOverview }: Props) => {
   const [hovered, setHovered] = useState<number | null>(null);
   const [arrived, setArrived] = useState(-1);
   const dockRef = useRef<HTMLDivElement>(null);
+  const { current: map } = useMap();
   const { stops, trips, selectedIndex, selectedTrip } = tour;
   const hasReturns = trips.length > stops.length;
   const summarize = useMemo(
@@ -125,9 +126,11 @@ const CityTour = ({ tour, onSelect, onOverview }: Props) => {
       groups.map((stop) => {
         const km =
           stop.runs.reduce((sum, r) => sum + (r.distance || 0), 0) / 1000;
-        const distance =
-          km >= 100 ? Math.round(km).toLocaleString('en-US') : km.toFixed(1);
-        return { city: stop.city, distance, count: stop.runs.length };
+        return {
+          city: stop.city,
+          distance: formatKm(km),
+          count: stop.runs.length,
+        };
       }),
     []
   );
@@ -267,54 +270,79 @@ const CityTour = ({ tour, onSelect, onOverview }: Props) => {
                 )
             )}
           </svg>
-          {frame.points.stops.map(({ x, y, arrival, label, first }, i) => (
-            <button
-              key={stops[i].runs[0].run_id}
-              type="button"
-              {...itemProps(first + 1, cities[i], stops[i].firstVisit, i, null)}
-              className={styles.stop}
-              style={
-                {
-                  left: x,
-                  top: y,
-                  '--arrival': `${arrival}ms`,
-                } as CSSProperties
-              }
-              data-highlight={
-                hovered === i || (hovered === null && current === i)
-              }
-              data-muted={hovered !== null && hovered !== i}
-            >
-              {label?.leader && (
-                <span
-                  className={styles.leader}
-                  style={{
-                    width: Math.hypot(label.x, label.y),
-                    transform: `rotate(${Math.atan2(label.y, label.x)}rad)`,
-                  }}
-                />
-              )}
-              <span className={styles.number}>{first + 1}</span>
-              {(label || hovered === i || current === i) && (
-                <span
-                  className={styles.label}
-                  style={
-                    label
-                      ? {
-                          left: `calc(50% + ${label.x}px)`,
-                          top: `calc(50% + ${label.y}px)`,
-                        }
-                      : { top: -16, pointerEvents: 'none' }
+          {frame.points.stops.map(
+            ({ x, y, arrival, label, first, members, caption }) => {
+              const i = members[0];
+              const merged = members.length > 1;
+              const has = (place: number | null) =>
+                place !== null && members.includes(place);
+              const active = hovered === null ? has(current) : has(hovered);
+              const props = merged
+                ? {
+                    'aria-label': IS_CHINESE
+                      ? `${stops[i].city} 附近 ${members.length} 个地点 · ${caption.distance} km · 放大查看`
+                      : `${members.length} places around ${stops[i].city} · ${caption.distance} km · Zoom in`,
+                    onClick: () => {
+                      if (!map) return;
+                      const camera = stopsCamera(
+                        map,
+                        members.map((m) => stops[m]),
+                        14
+                      );
+                      if (camera) map.flyTo({ ...camera, duration: 960 });
+                    },
                   }
+                : itemProps(first + 1, cities[i], stops[i].firstVisit, i, null);
+              return (
+                <button
+                  key={stops[i].runs[0].run_id}
+                  type="button"
+                  {...props}
+                  className={styles.stop}
+                  style={
+                    {
+                      left: x,
+                      top: y,
+                      '--arrival': `${arrival}ms`,
+                    } as CSSProperties
+                  }
+                  data-highlight={active}
+                  data-muted={hovered !== null && !has(hovered)}
                 >
-                  {cities[i].city}
-                  <span className={styles.distance}>
-                    {cities[i].distance} km
+                  {label?.leader && (
+                    <span
+                      className={styles.leader}
+                      style={{
+                        width: Math.hypot(label.x, label.y),
+                        transform: `rotate(${Math.atan2(label.y, label.x)}rad)`,
+                      }}
+                    />
+                  )}
+                  <span className={styles.number} data-merged={merged}>
+                    {merged ? members.length : first + 1}
                   </span>
-                </span>
-              )}
-            </button>
-          ))}
+                  {(label || active) && (
+                    <span
+                      className={styles.label}
+                      style={
+                        label
+                          ? {
+                              left: `calc(50% + ${label.x}px)`,
+                              top: `calc(50% + ${label.y}px)`,
+                            }
+                          : { top: -16, pointerEvents: 'none' }
+                      }
+                    >
+                      {caption.city}
+                      <span className={styles.distance}>
+                        {caption.distance} km
+                      </span>
+                    </span>
+                  )}
+                </button>
+              );
+            }
+          )}
           {/* Marks each arrival, including returns to an earlier place */}
           {frame.play &&
             frame.points.legs.map(({ arrival }, i) => (

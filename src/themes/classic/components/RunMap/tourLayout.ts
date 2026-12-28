@@ -43,6 +43,31 @@ function placeBadges(points: Point[], spacing: number) {
   return badges;
 }
 
+const kmFor = (stop: CityClusterGroup) =>
+  stop.runs.reduce((sum, r) => sum + (r.distance || 0), 0) / 1000;
+
+export const formatKm = (km: number) =>
+  km >= 100 ? Math.round(km).toLocaleString('en-US') : km.toFixed(1);
+
+// Total has too many places to nudge apart without leaving the map's geography.
+// Merge the ones too close to tell apart, anchored on the most-run place.
+function mergeStops(
+  stops: CityClusterGroup[],
+  points: Point[],
+  spacing: number
+) {
+  const km = stops.map(kmFor);
+  const groups: number[][] = [];
+  for (const i of [...stops.keys()].sort((a, b) => km[b] - km[a])) {
+    const near = groups.find(
+      ([lead]) => distance(points[lead], points[i]) < spacing
+    );
+    if (near) near.push(i);
+    else groups.push([i]);
+  }
+  return groups;
+}
+
 function makeArc(a: Point, b: Point, width: number, height: number) {
   const length = distance(a, b);
   const bend = Math.min(length * 0.21, 108) * (b.x >= a.x ? -1 : 1);
@@ -80,22 +105,39 @@ export function projectTour(
   const compact = width < 540;
   const dense = stops.length > 10;
   const anchors = stops.map((stop) => map.project(stop.center));
-  const badges = placeBadges(
-    anchors,
-    dense ? (compact ? 27 : 34) : compact ? 32 : 40
+  const spacing = dense ? (compact ? 27 : 34) : compact ? 32 : 40;
+  // Each badge stands for one stop, or several on the Total view
+  const groups = isTotal
+    ? mergeStops(stops, anchors, spacing)
+    : stops.map((_, i) => [i]);
+  const badges = isTotal
+    ? groups.map(([lead]) => ({ x: anchors[lead].x, y: anchors[lead].y }))
+    : placeBadges(anchors, spacing);
+  const badgeOf: number[] = [];
+  groups.forEach((members, badge) =>
+    members.forEach((stop) => (badgeOf[stop] = badge))
   );
-  const arcs = trips
-    .slice(1)
-    .map((trip, i) =>
-      makeArc(badges[trips[i].place], badges[trip.place], width, height)
-    );
-  const samples = arcs.flatMap((arc) => arc.samples);
+  const captions = groups.map((members) => {
+    if (members.length === 1) return cities[members[0]];
+    return {
+      city: `${cities[members[0]].city} +${members.length - 1}`,
+      distance: formatKm(members.reduce((sum, i) => sum + kmFor(stops[i]), 0)),
+    };
+  });
+  const arcs = trips.slice(1).map((trip, i) => {
+    const from = badgeOf[trips[i].place];
+    const to = badgeOf[trip.place];
+    return from === to
+      ? null
+      : makeArc(badges[from], badges[to], width, height);
+  });
+  const samples = arcs.flatMap((arc) => arc?.samples ?? []);
   // Reserve space for the entire caption, including the mileage. Place
   // constrained stops first so isolated cities don't crowd out their neighbours.
   const halfHeight = compact ? 17 : dense ? 12 : 14;
   const pad = compact ? 12 : dense ? 14 : 16;
   const choices = badges.map(({ x, y }, index) => {
-    const { city, distance } = cities[index];
+    const { city, distance } = captions[index];
     const nameWidth = Array.from(city).reduce(
       (w, char) => w + (char.charCodeAt(0) > 127 ? 12 : 8),
       0
@@ -196,8 +238,8 @@ export function projectTour(
 
   // Total follows first visits. Give each stop time to settle even when the
   // history spans many cities. Keep the shorter time budget for single years.
-  const durations = arcs.map(
-    (arc) => 400 + 850 * Math.sqrt(Math.min(1, arc.length / 600))
+  const durations = arcs.map((arc) =>
+    arc ? 400 + 850 * Math.sqrt(Math.min(1, arc.length / 600)) : 0
   );
   const slow = isTotal || trips.length > stops.length;
   const pause = slow ? 680 : 440;
@@ -211,14 +253,16 @@ export function projectTour(
     const arc = arcs[i - 1];
     const departure = arrival + pause * pace;
     const duration = (durations[i - 1] ?? 0) * pace;
-    if (arc) arrival = departure + duration;
+    if (i > 0) arrival = departure + duration;
     return { arrival, leg: arc && { path: arc.path, departure, duration } };
   });
   return {
     stops: badges.map((badge, i) => {
-      const first = trips.findIndex((trip) => trip.place === i);
+      const first = trips.findIndex((trip) => badgeOf[trip.place] === i);
       return {
         ...badge,
+        members: groups[i],
+        caption: captions[i],
         label: labels.get(i),
         first,
         arrival: legs[first].arrival,

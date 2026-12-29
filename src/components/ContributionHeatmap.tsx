@@ -347,7 +347,6 @@ export const ContributionHeatmap = memo(function ContributionHeatmap({
   const { t, locale } = useLocale();
   const { dark } = useTheme();
   const allYears = useMemo(() => getAvailableYears(activities), [activities]);
-  // Before a year is picked, open on the latest one rather than every year
   const [initialYear] = useState(
     () => year ?? allYears[0] ?? new Date().getFullYear()
   );

@@ -195,29 +195,47 @@ export const ActivityLog = memo(function ActivityLog({
 
         <label className="flex items-center gap-2 text-xs text-[var(--color-muted)]">
           {locale === 'zh' ? '年份' : 'Year'}
-          <select
-            aria-label={locale === 'zh' ? '活动年份' : 'Activity year'}
-            value={year === null ? 'all' : String(year)}
-            onChange={(event) => {
-              onSelectActivity?.(null);
-              setYear(
-                event.target.value === 'all' ? null : Number(event.target.value)
-              );
-              setPage(0);
-            }}
-            className={`h-8 cursor-pointer rounded-lg border px-3 text-xs font-medium transition-colors ${
-              year === null
-                ? 'border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-text)] hover:border-[var(--color-muted)]'
-                : 'border-[var(--color-accent)]/60 bg-[var(--color-accent)]/10 text-[var(--color-accent)]'
-            }`}
-          >
-            <option value="all">{t('all')}</option>
-            {years.map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </select>
+          <span className="relative inline-flex">
+            <select
+              aria-label={locale === 'zh' ? '活动年份' : 'Activity year'}
+              value={year === null ? 'all' : String(year)}
+              onChange={(event) => {
+                onSelectActivity?.(null);
+                setYear(
+                  event.target.value === 'all'
+                    ? null
+                    : Number(event.target.value)
+                );
+                setPage(0);
+              }}
+              className={`h-8 cursor-pointer appearance-none rounded-lg border pr-8 pl-3 text-xs font-medium transition-colors ${
+                year === null
+                  ? 'border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-text)] hover:border-[var(--color-muted)]'
+                  : 'border-[var(--color-accent)]/60 bg-[var(--color-accent)]/10 text-[var(--color-accent)]'
+              }`}
+            >
+              <option value="all">{t('all')}</option>
+              {years.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+            <svg
+              aria-hidden="true"
+              className={`pointer-events-none absolute top-1/2 right-3 h-3 w-3 -translate-y-1/2 ${year === null ? 'text-[var(--color-muted)]' : 'text-[var(--color-accent)]'}`}
+              fill="none"
+              viewBox="0 0 12 12"
+              stroke="currentColor"
+              strokeWidth="1.5"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M2.5 4.5 6 8l3.5-3.5"
+              />
+            </svg>
+          </span>
         </label>
       </div>
 

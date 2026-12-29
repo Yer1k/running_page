@@ -56,7 +56,15 @@ function Dashboard() {
   const { dark, toggle } = useTheme();
   const { t } = useLocale();
   const [filter] = useState('all' as const);
-  const [year, setYear] = useState<number | null>(null);
+  // undefined until a year is picked; null means all years
+  const [pickedYear, setPickedYear] = useState<number | null>();
+  // Until then the heatmap and activity log show the latest year, and the rest
+  // of the page shows every year
+  const [defaultYear, setDefaultYear] = useState(
+    () => getAvailableYears(activities)[0] ?? new Date().getFullYear()
+  );
+  const year = pickedYear ?? null;
+  const shownYear = pickedYear === undefined ? defaultYear : pickedYear;
   const [selectedActivity, setSelectedActivity] = useState<Activity | null>(
     null
   );
@@ -93,7 +101,7 @@ function Dashboard() {
   }, []);
 
   const handleSetYear = useCallback((value: number | null) => {
-    setYear(value);
+    setPickedYear(value);
     setSelectedActivity(null);
     setSelectedState(null);
   }, []);
@@ -105,6 +113,7 @@ function Dashboard() {
   const [currentYear] = useState(() => new Date().getFullYear());
   const years = useMemo(() => getAvailableYears(activities), [activities]);
   const filtered = useFilteredActivities(activities, filter, year);
+  const logActivities = useFilteredActivities(activities, filter, shownYear);
 
   const stateFiltered = useMemo(() => {
     if (!selectedState) return filtered;
@@ -130,18 +139,21 @@ function Dashboard() {
           );
         }
         const actYear = parseYear(activity.start_date_local);
-        if (year !== null && actYear !== year) {
-          setYear(actYear);
+        // Keep the selection in the activity log
+        if (pickedYear === undefined) {
+          setDefaultYear(actYear);
+        } else if (pickedYear !== null && actYear !== pickedYear) {
+          setPickedYear(actYear);
         }
       }
     },
-    [year]
+    [pickedYear]
   );
 
   const handleSummarySelectActivity = useCallback(
     (activity: Activity) => {
       navigate('home');
-      setYear(null);
+      setPickedYear(null);
       selectActivity(activity);
     },
     [navigate, selectActivity]
@@ -202,15 +214,15 @@ function Dashboard() {
                 />
                 <ContributionHeatmap
                   activities={activities}
-                  year={year}
+                  year={shownYear}
                   setYear={handleSetYear}
                   filter={filter}
                   onSelectActivity={selectActivity}
                 />
                 <ActivityLog
-                  activities={filtered}
+                  activities={logActivities}
                   years={years}
-                  year={year}
+                  year={shownYear}
                   setYear={handleSetYear}
                   selectedActivity={selectedActivity}
                   onSelectActivity={selectActivity}

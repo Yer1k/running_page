@@ -99,7 +99,7 @@ This site defaults to the upstream **dashboard** theme (`theme_preset: dashboard
 - **Dashboard header** (`src/components/Header.tsx`): a notebook mark and "yer1k’s activity notebook".
 - **Site** (`src/static/site-metadata.ts`, `public/images/favicon.png`): title, URL `running.yer1k.com`, avatar, Strava and About links. The browser tab title in `index.html` is "Activity Notebook".
 - **Frontend settings** (`config.yml`): English, dashboard theme, avatar. (`src/themes/classic/utils/const.ts`): MapTiler `dataviz-light` / `dataviz-dark` and token, `IS_CHINESE = false`, lights on, elevation gain, rich titles, grid animation. (`src/themes/classic/utils/analytics.ts`): Google Analytics, used by both themes. The dashboard theme sends its own pageviews and loads Vercel Analytics (`src/themes/dashboard/index.tsx`).
-- **Data sync** (`.github/workflows/run_data_sync.yml`): Coros (`teamapi.coros.com`), daily at 9:27 AM Chicago time, name and birth month, GitHub cache and save-to-parqent on, 21.1 km highlight thresholds, frontend paths trigger a run.
+- **Data sync** (`.github/workflows/run_data_sync.yml`): Coros (`teamapi.coros.com`), daily at 15:27 UTC (9:27 AM Chicago time, 10:27 AM in daylight saving time), name and birth month, GitHub cache and save-to-parqent on, 21.1 km highlight thresholds, frontend paths trigger a run.
 - **Custom domain** (`.github/workflows/gh-pages.yml`, `public/404.html`): the site is served from `/`, not `/<repo name>`.
 - **Data and generated files:** `src/static/activities.json` and `assets/*.svg`. Never take these from upstream.
 - **This README and its GIFs** (`docs/readme/`). `README-CN.md` is intentionally absent.

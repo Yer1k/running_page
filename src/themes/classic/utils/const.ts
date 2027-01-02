@@ -57,7 +57,7 @@ const CHINESE_INFO_MESSAGE = (yearLength: number, year: string): string => {
   return `记录自己跑步 ${yearLength} 年了，下面列表展示的是${yearStr}的数据`;
 };
 const ENGLISH_INFO_MESSAGE = (yearLength: number): string =>
-  `The first recorded run dates back ${yearLength - 1} years`;
+  `Runs recorded across ${yearLength} years`;
 
 // Location info messages
 const CHINESE_LOCATION_INFO_MESSAGE_FIRST =

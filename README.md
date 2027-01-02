@@ -102,6 +102,7 @@ This site defaults to the upstream **dashboard** theme (`theme_preset: dashboard
 - **Data sync** (`.github/workflows/run_data_sync.yml`): Coros (`teamapi.coros.com`), daily at 15:27 UTC (9:27 AM Chicago time, 10:27 AM in daylight saving time), name and birth month, GitHub cache and save-to-parqent on, 21.1 km highlight thresholds, frontend paths trigger a run.
 - **Custom domain** (`.github/workflows/gh-pages.yml`, `public/404.html`): the site is served from `/`, not `/<repo name>`.
 - **Data and generated files:** `src/static/activities.json` and `assets/*.svg`. Never take these from upstream.
+- **No Dependabot:** `.github/dependabot.yml` is removed. Do not bring it back from upstream.
 - **This README and its GIFs** (`docs/readme/`). `README-CN.md` is intentionally absent.
 
 ### Acknowledgement
